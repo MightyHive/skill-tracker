@@ -1,16 +1,39 @@
 "use client";
-
-import { signIn } from "next-auth/react";
+import React from 'react';
+import { createClientComponentClient } from "@supabase/auth-helpers-nextjs";
 import { UserCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { toast } from "sonner";
 
 export default function LoginPage() {
-    const handleGoogleSignIn = () => {
-        const callbackUrl = typeof window !== "undefined"
-            ? `${window.location.origin}/`
-            : "/";
-        signIn("google", { callbackUrl });
+    const supabase = createClientComponentClient();
+
+    const handleGoogleSignIn = async () => {
+        try {
+            const redirectTo = typeof window !== "undefined"
+                ? `${window.location.origin}/auth/callback`
+                : undefined;
+
+            const { error } = await supabase.auth.signInWithOAuth({
+                provider: 'google',
+                options: {
+                    redirectTo,
+                    queryParams: {
+                        access_type: 'offline',
+                        prompt: 'consent',
+                    },
+                }
+            });
+
+            if (error) {
+                toast.error("Failed to sign in with Google");
+                console.error(error);
+            }
+        } catch (error) {
+            console.error("Login error:", error);
+            toast.error("An unexpected error occurred");
+        }
     };
 
     return (
