@@ -7,7 +7,10 @@ import { Card, CardContent } from "@/components/ui/card";
 
 export default function LoginPage() {
     const handleGoogleSignIn = () => {
-        signIn("google", { callbackUrl: "/" });
+        const callbackUrl = typeof window !== "undefined"
+            ? `${window.location.origin}/`
+            : "/";
+        signIn("google", { callbackUrl });
     };
 
     return (
