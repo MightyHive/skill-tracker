@@ -14,12 +14,13 @@ import {
 import {
     Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger
 } from "@/components/ui/dialog";
+import { Badge } from "@/components/ui/badge";
 import {
     Upload, FileText, Calendar, Shield, Trash2, ExternalLink, Loader2, AlertCircle
 } from "lucide-react";
 import { apiCall } from "@/lib/supabase";
 import { toast } from "sonner";
-import { formatDate, getTimeSince } from "@/lib/utils";
+import { cn, formatDate, getTimeSince } from "@/lib/utils";
 
 interface CertificationsClientProps {
     user: {
@@ -310,7 +311,7 @@ export function CertificationsClient({ user }: CertificationsClientProps) {
                             ) : (
                                 <TableRow>
                                     <TableCell colSpan={6} className="text-center py-10 text-gray-500">
-                                        No certifications found. Click "Add Certification" to record your first one.
+                                        No certifications found. Click &quot;Add Certification&quot; to record your first one.
                                     </TableCell>
                                 </TableRow>
                             )}

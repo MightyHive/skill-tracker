@@ -169,7 +169,7 @@ export function AdminClient({ user }: AdminClientProps) {
                                     <AlertTriangle className="w-5 h-5 text-orange-500 shrink-0 mt-0.5" />
                                     <div>
                                         <p className="text-sm font-bold text-gray-900">Certificate Retention</p>
-                                        <p className="text-xs text-gray-500">Files stored in "certifications" bucket</p>
+                                        <p className="text-xs text-gray-500">Files stored in &quot;certifications&quot; bucket</p>
                                     </div>
                                 </div>
                                 <div className="w-2 h-2 rounded-full bg-green-500"></div>

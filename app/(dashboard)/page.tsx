@@ -1,5 +1,5 @@
-import { getServerSession } from "next/auth";
-import { authOptions } from "../api/auth/[...nextauth]/route";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
 import { HomeClient } from "@/components/home/HomeClient";
 
 export default async function HomePage() {

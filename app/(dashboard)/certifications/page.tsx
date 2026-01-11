@@ -1,5 +1,5 @@
 import { getServerSession } from "next-auth";
-import { authOptions } from "../api/auth/[...nextauth]/route";
+import { authOptions } from "@/lib/auth";
 import { CertificationsClient } from "@/components/certifications/CertificationsClient";
 import { redirect } from "next/navigation";
 
