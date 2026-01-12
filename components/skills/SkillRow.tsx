@@ -38,9 +38,8 @@ export function SkillRow({ skill, userId, initialAssessment }: SkillRowProps) {
         debounce(async (newAssessment) => {
             setSaving(true);
             try {
-                await fetch(`/api/skills/user/${userId}`, {
+                await apiCall(`/api/skills/user/${userId}`, {
                     method: "POST",
-                    headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({
                         skillId: skill.id,
                         ...newAssessment,

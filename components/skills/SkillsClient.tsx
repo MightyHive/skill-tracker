@@ -38,11 +38,14 @@ export function SkillsClient({ user, initialFilter }: SkillsClientProps) {
                 apiCall("/api/skills/catalog"),
                 apiCall(`/api/skills/user/${user.id}`),
             ]);
-            setCatalog(catalogData);
-            setUserSkills(userSkillsData);
+            setCatalog(catalogData || []);
+            setUserSkills(userSkillsData || []);
         } catch (error) {
-            console.error(error);
+            console.error("Error loading skills data:", error);
             toast.error("Failed to load skills data");
+            // Set empty arrays so the component doesn't break
+            setCatalog([]);
+            setUserSkills([]);
         } finally {
             setLoading(false);
         }
@@ -54,7 +57,7 @@ export function SkillsClient({ user, initialFilter }: SkillsClientProps) {
     }, [catalog]);
 
     const filteredSkills = useMemo(() => {
-        return catalog.filter(skill => {
+        const filtered = catalog.filter(skill => {
             const matchesSearch = skill.name.toLowerCase().includes(search.toLowerCase()) ||
                 skill.description?.toLowerCase().includes(search.toLowerCase());
             const matchesCategory = category === "all" || skill.category === category;
@@ -73,6 +76,7 @@ export function SkillsClient({ user, initialFilter }: SkillsClientProps) {
 
             return matchesSearch && matchesCategory && matchesStatus;
         });
+        return filtered;
     }, [catalog, userSkills, search, category, statusFilter]);
 
     if (loading) {
