@@ -47,15 +47,19 @@ export function HomeClient({ user }: HomeClientProps) {
         try {
             setLoading(true);
 
-            // Load user skills
-            const skills = await apiCall(`/api/skills/user/${user.id}`);
-            const informedSkills = skills.filter((s: any) => s.proficiency > 0);
-            const wantToLearnSkills = skills.filter((s: any) => s.wantToLearn);
+            // Fetch both catalog and user skills in parallel
+            const [catalog, userSkills] = await Promise.all([
+                apiCall("/api/skills/catalog"),
+                apiCall(`/api/skills/user/${user.id}`)
+            ]);
+
+            const informedSkills = userSkills.filter((s: any) => s.proficiency > 0);
+            const wantToLearnSkills = userSkills.filter((s: any) => s.wantToLearn);
 
             // Check for stale skills (not updated in 6+ months)
             const sixMonthsAgo = new Date();
             sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
-            const staleSkills = skills.filter(
+            const staleSkills = userSkills.filter(
                 (s: any) =>
                     new Date(s.lastUpdated) < sixMonthsAgo && s.proficiency > 0
             );
@@ -86,7 +90,7 @@ export function HomeClient({ user }: HomeClientProps) {
             const missingUpload = certifications.filter((c: any) => !c.fileUrl).length;
 
             setStats({
-                totalSkills: skills.length,
+                totalSkills: catalog.length,
                 informedSkills: informedSkills.length,
                 wantToLearnSkills: wantToLearnSkills.length,
                 certifications: {
@@ -113,6 +117,9 @@ export function HomeClient({ user }: HomeClientProps) {
             : 0;
 
     const missingSkills = stats.totalSkills - stats.informedSkills;
+    const missingPercent = stats.totalSkills > 0
+        ? 100 - skillCompletionPercent
+        : 0;
 
     if (loading) {
         return (
@@ -182,7 +189,7 @@ export function HomeClient({ user }: HomeClientProps) {
                                 MISSING
                             </div>
                             <div className="text-xs text-gray-500">
-                                ({100 - skillCompletionPercent}%)
+                                ({missingPercent}%)
                             </div>
                         </CardContent>
                     </Card>
