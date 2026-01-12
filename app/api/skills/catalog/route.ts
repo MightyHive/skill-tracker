@@ -1,16 +1,16 @@
 import { NextResponse } from "next/server";
-import { createAdminClient, getUserSession } from "@/lib/supabase-server";
+import { createClient, getUserSession } from "@/lib/supabase-server";
 
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
-    const supabaseAdmin = createAdminClient();
+    const supabase = createClient();
     const session = await getUserSession();
     if (!session) {
         return new NextResponse("Unauthorized", { status: 401 });
     }
 
-    const { data, error } = await supabaseAdmin
+    const { data, error } = await supabase
         .from("skill_catalog")
         .select("*")
         .order("category", { ascending: true })

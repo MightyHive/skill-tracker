@@ -64,3 +64,78 @@ INSERT INTO skill_catalog (name, category, description) VALUES
 ('UI/UX Design', 'Design', 'User Interface and User Experience Design'),
 ('Project Management', 'Management', 'Planning and organization of company resources')
 ON CONFLICT (name) DO NOTHING;
+
+-- Enable RLS
+ALTER TABLE user_profiles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE skill_catalog ENABLE ROW LEVEL SECURITY;
+ALTER TABLE user_skills ENABLE ROW LEVEL SECURITY;
+ALTER TABLE user_certifications ENABLE ROW LEVEL SECURITY;
+
+-- RLS Policies
+-- user_profiles
+DROP POLICY IF EXISTS "Profiles readable by self or admins" ON user_profiles;
+CREATE POLICY "Profiles readable by self or admins" ON user_profiles
+FOR SELECT USING (
+  id = auth.uid() OR EXISTS (
+    SELECT 1 FROM user_profiles up WHERE up.id = auth.uid() AND up.role IN ('admin','manager')
+  )
+);
+
+DROP POLICY IF EXISTS "Profiles updatable by self or admins" ON user_profiles;
+CREATE POLICY "Profiles updatable by self or admins" ON user_profiles
+FOR UPDATE USING (
+  id = auth.uid() OR EXISTS (
+    SELECT 1 FROM user_profiles up WHERE up.id = auth.uid() AND up.role IN ('admin','manager')
+  )
+);
+
+DROP POLICY IF EXISTS "Profiles insert self" ON user_profiles;
+CREATE POLICY "Profiles insert self" ON user_profiles
+FOR INSERT WITH CHECK (id = auth.uid());
+
+-- skill_catalog
+DROP POLICY IF EXISTS "Skills readable by authenticated" ON skill_catalog;
+CREATE POLICY "Skills readable by authenticated" ON skill_catalog
+FOR SELECT USING (auth.role() = 'authenticated');
+
+DROP POLICY IF EXISTS "Skills writable by admins" ON skill_catalog;
+CREATE POLICY "Skills writable by admins" ON skill_catalog
+FOR ALL USING (
+  EXISTS (
+    SELECT 1 FROM user_profiles up WHERE up.id = auth.uid() AND up.role = 'admin'
+  )
+);
+
+-- user_skills
+DROP POLICY IF EXISTS "User skills readable by owner or admins" ON user_skills;
+CREATE POLICY "User skills readable by owner or admins" ON user_skills
+FOR SELECT USING (
+  user_id = auth.uid() OR EXISTS (
+    SELECT 1 FROM user_profiles up WHERE up.id = auth.uid() AND up.role IN ('admin','manager')
+  )
+);
+
+DROP POLICY IF EXISTS "User skills writable by owner" ON user_skills;
+CREATE POLICY "User skills writable by owner" ON user_skills
+FOR INSERT WITH CHECK (user_id = auth.uid());
+
+DROP POLICY IF EXISTS "User skills updatable by owner" ON user_skills;
+CREATE POLICY "User skills updatable by owner" ON user_skills
+FOR UPDATE USING (user_id = auth.uid());
+
+-- user_certifications
+DROP POLICY IF EXISTS "Certs readable by owner or admins" ON user_certifications;
+CREATE POLICY "Certs readable by owner or admins" ON user_certifications
+FOR SELECT USING (
+  user_id = auth.uid() OR EXISTS (
+    SELECT 1 FROM user_profiles up WHERE up.id = auth.uid() AND up.role IN ('admin','manager')
+  )
+);
+
+DROP POLICY IF EXISTS "Certs writable by owner" ON user_certifications;
+CREATE POLICY "Certs writable by owner" ON user_certifications
+FOR INSERT WITH CHECK (user_id = auth.uid());
+
+DROP POLICY IF EXISTS "Certs updatable by owner" ON user_certifications;
+CREATE POLICY "Certs updatable by owner" ON user_certifications
+FOR UPDATE USING (user_id = auth.uid());

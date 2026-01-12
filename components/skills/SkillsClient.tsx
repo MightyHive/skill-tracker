@@ -32,23 +32,30 @@ export function SkillsClient({ user, initialFilter }: SkillsClientProps) {
     }, [user.id]);
 
     const loadData = async () => {
-        try {
-            setLoading(true);
-            const [catalogData, userSkillsData] = await Promise.all([
-                apiCall("/api/skills/catalog"),
-                apiCall(`/api/skills/user/${user.id}`),
-            ]);
-            setCatalog(catalogData || []);
-            setUserSkills(userSkillsData || []);
-        } catch (error) {
-            console.error("Error loading skills data:", error);
-            toast.error("Failed to load skills data");
-            // Set empty arrays so the component doesn't break
+        setLoading(true);
+
+        const [catalogResult, userSkillsResult] = await Promise.allSettled([
+            apiCall("/api/skills/catalog"),
+            apiCall(`/api/skills/user/${user.id}`)
+        ]);
+
+        if (catalogResult.status === "fulfilled") {
+            setCatalog(catalogResult.value || []);
+        } else {
+            console.error("Failed to load catalog:", catalogResult.reason);
+            toast.error("Failed to load skills catalog");
             setCatalog([]);
-            setUserSkills([]);
-        } finally {
-            setLoading(false);
         }
+
+        if (userSkillsResult.status === "fulfilled") {
+            setUserSkills(userSkillsResult.value || []);
+        } else {
+            // If user skills cannot be loaded, still render catalog with empty assessments
+            console.warn("User skills unavailable:", userSkillsResult.reason);
+            setUserSkills([]);
+        }
+
+        setLoading(false);
     };
 
     const categories = useMemo(() => {

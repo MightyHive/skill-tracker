@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
-import { createAdminClient, getUserSession } from "@/lib/supabase-server";
+import { createClient, getUserSession } from "@/lib/supabase-server";
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(request: Request) {
-    const supabaseAdmin = createAdminClient();
+    const supabase = createClient();
     const session = await getUserSession();
     if (!session || session.user.role !== "admin") {
         return new NextResponse("Unauthorized", { status: 401 });
@@ -17,7 +17,7 @@ export async function POST(request: Request) {
             return new NextResponse("Invalid input: Expected an array of skills", { status: 400 });
         }
 
-        const { data, error } = await supabaseAdmin
+        const { data, error } = await supabase
             .from("skill_catalog")
             .upsert(skills.map(skill => ({
                 name: skill.name,

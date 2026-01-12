@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
-import { createAdminClient, getUserSession } from "@/lib/supabase-server";
+import { createClient, getUserSession } from "@/lib/supabase-server";
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: Request) {
-    const supabaseAdmin = createAdminClient();
+    const supabase = createClient();
     const session = await getUserSession();
     if (!session) {
         return new NextResponse("Unauthorized", { status: 401 });
@@ -16,7 +16,7 @@ export async function GET(request: Request) {
     const team = searchParams.get("team");
 
     try {
-        let query = supabaseAdmin
+        let query = supabase
             .from("user_profiles")
             .select(`
         id,

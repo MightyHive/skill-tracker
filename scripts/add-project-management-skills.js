@@ -1,12 +1,6 @@
 const { createClient } = require('@supabase/supabase-js');
 const fs = require('fs');
 const path = require('path');
-const https = require('https');
-
-// Ignore SSL certificate errors (same as the app)
-const agent = new https.Agent({
-    rejectUnauthorized: false
-});
 
 // Load environment variables from .env.local manually
 const envPath = path.resolve(process.cwd(), '.env.local');
@@ -37,9 +31,7 @@ if (!supabaseUrl || !serviceRoleKey) {
     process.exit(1);
 }
 
-const supabase = createClient(supabaseUrl, serviceRoleKey, {
-    global: { fetch: (url, options = {}) => fetch(url, { ...options, agent }) }
-});
+const supabase = createClient(supabaseUrl, serviceRoleKey);
 
 // Project Management skills to add
 const projectManagementSkills = [

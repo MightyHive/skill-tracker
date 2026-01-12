@@ -3,8 +3,8 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "dev": "NODE_TLS_REJECT_UNAUTHORIZED=0 next dev",
-    "build": "NODE_TLS_REJECT_UNAUTHORIZED=0 next build",
+    "dev": "next dev",
+    "build": "next build",
     "start": "next start",
     "lint": "next lint"
   },
@@ -52,7 +52,6 @@
     "lucide-react": "0.487.0",
     "motion": "12.23.24",
     "next": "^14.2.18",
-    "next-auth": "^4.24.10",
     "next-themes": "0.4.6",
     "papaparse": "^5.4.1",
     "react": "^18.3.1",

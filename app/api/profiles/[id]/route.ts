@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createAdminClient, getUserSession } from "@/lib/supabase-server";
+import { createClient, getUserSession } from "@/lib/supabase-server";
 
 export const dynamic = 'force-dynamic';
 
@@ -7,7 +7,7 @@ export async function GET(
     request: Request,
     { params }: { params: { id: string } }
 ) {
-    const supabaseAdmin = createAdminClient();
+    const supabase = createClient();
     const session = await getUserSession();
     if (!session) {
         return new NextResponse("Unauthorized", { status: 401 });
@@ -17,7 +17,7 @@ export async function GET(
         return new NextResponse("Forbidden", { status: 403 });
     }
 
-    const { data, error } = await supabaseAdmin
+    const { data, error } = await supabase
         .from("user_profiles")
         .select("*")
         .eq("id", params.id)
@@ -34,7 +34,7 @@ export async function PATCH(
     request: Request,
     { params }: { params: { id: string } }
 ) {
-    const supabaseAdmin = createAdminClient();
+    const supabase = createClient();
     const session = await getUserSession();
     if (!session) {
         return new NextResponse("Unauthorized", { status: 401 });
@@ -47,7 +47,7 @@ export async function PATCH(
     const body = await request.json();
     const { title, team, department, phone, bio } = body;
 
-    const { data, error } = await supabaseAdmin
+    const { data, error } = await supabase
         .from("user_profiles")
         .update({
             title,

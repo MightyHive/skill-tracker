@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
-import { createAdminClient, getUserSession } from "@/lib/supabase-server";
+import { createClient, getUserSession } from "@/lib/supabase-server";
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(request: Request) {
-    const supabaseAdmin = createAdminClient();
+    const supabase = createClient();
     const session = await getUserSession();
     if (!session) {
         return new NextResponse("Unauthorized", { status: 401 });
@@ -23,7 +23,7 @@ export async function POST(request: Request) {
         const fileName = `${session.user.id}/${Date.now()}.${fileExt}`;
         const filePath = `${fileName}`;
 
-        const { data, error } = await supabaseAdmin.storage
+        const { data, error } = await supabase.storage
             .from(bucket)
             .upload(filePath, file, {
                 cacheControl: "3600",
@@ -34,7 +34,7 @@ export async function POST(request: Request) {
             return new NextResponse(error.message, { status: 500 });
         }
 
-        const { data: { publicUrl } } = supabaseAdmin.storage
+        const { data: { publicUrl } } = supabase.storage
             .from(bucket)
             .getPublicUrl(filePath);
 

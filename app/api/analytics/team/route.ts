@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
-import { createAdminClient, getUserSession } from "@/lib/supabase-server";
+import { createClient, getUserSession } from "@/lib/supabase-server";
 
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
-    const supabaseAdmin = createAdminClient();
+    const supabase = createClient();
     const session = await getUserSession();
     if (!session || !["manager", "admin"].includes(session.user.role)) {
         return new NextResponse("Unauthorized", { status: 401 });
@@ -12,7 +12,7 @@ export async function GET() {
 
     try {
         // Fetch all user skills to aggregate
-        const { data: userSkills, error: skillsError } = await supabaseAdmin
+        const { data: userSkills, error: skillsError } = await supabase
             .from("user_skills")
             .select(`
         proficiency,
