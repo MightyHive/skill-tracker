@@ -4,7 +4,7 @@ import { createClient, getUserSession } from "@/lib/supabase-server";
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
-    const supabase = createClient();
+    const supabase = await createClient();
     const session = await getUserSession();
     if (!session || !["manager", "admin"].includes(session.user.role)) {
         return new NextResponse("Unauthorized", { status: 401 });

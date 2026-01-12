@@ -5,7 +5,7 @@ const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
 
 // Server Component Client
-export function createClient() {
+export async function createClient() {
     const cookieStore = cookies();
     return createServerClient(supabaseUrl, supabaseAnonKey, {
         cookies: {
@@ -26,7 +26,7 @@ export function createClient() {
 }
 
 export async function getUserSession() {
-    const supabase = createClient();
+    const supabase = await createClient();
     try {
         const { data: { user }, error } = await supabase.auth.getUser();
         if (error || !user) return null;

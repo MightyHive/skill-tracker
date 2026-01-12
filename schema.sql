@@ -7,10 +7,12 @@ CREATE TABLE IF NOT EXISTS user_profiles (
   email TEXT UNIQUE NOT NULL,
   name TEXT NOT NULL,
   image TEXT,
-  role TEXT NOT NULL DEFAULT 'team_member',
+  role TEXT DEFAULT 'user' NOT NULL,
   title TEXT,
   team TEXT,
   department TEXT,
+  country TEXT,
+  region TEXT,
   profile_completeness INTEGER DEFAULT 0,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()

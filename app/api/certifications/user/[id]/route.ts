@@ -7,7 +7,7 @@ export async function GET(
     request: Request,
     { params }: { params: { id: string } }
 ) {
-    const supabase = createClient();
+    const supabase = await createClient();
     const session = await getUserSession();
     if (!session) {
         return new NextResponse("Unauthorized", { status: 401 });
@@ -34,7 +34,7 @@ export async function POST(
     request: Request,
     { params }: { params: { id: string } }
 ) {
-    const supabase = createClient();
+    const supabase = await createClient();
     const session = await getUserSession();
     if (!session) {
         return new NextResponse("Unauthorized", { status: 401 });

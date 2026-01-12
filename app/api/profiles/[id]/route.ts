@@ -7,7 +7,7 @@ export async function GET(
     request: Request,
     { params }: { params: { id: string } }
 ) {
-    const supabase = createClient();
+    const supabase = await createClient();
     const session = await getUserSession();
     if (!session) {
         return new NextResponse("Unauthorized", { status: 401 });
@@ -34,7 +34,7 @@ export async function PATCH(
     request: Request,
     { params }: { params: { id: string } }
 ) {
-    const supabase = createClient();
+    const supabase = await createClient();
     const session = await getUserSession();
     if (!session) {
         return new NextResponse("Unauthorized", { status: 401 });
@@ -45,7 +45,7 @@ export async function PATCH(
     }
 
     const body = await request.json();
-    const { title, team, department, phone, bio } = body;
+    const { title, team, department, country, region } = body;
 
     const { data, error } = await supabase
         .from("user_profiles")
@@ -53,8 +53,8 @@ export async function PATCH(
             title,
             team,
             department,
-            phone,
-            bio,
+            country,
+            region,
             updated_at: new Date().toISOString(),
         })
         .eq("id", params.id)

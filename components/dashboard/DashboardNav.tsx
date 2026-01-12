@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { signOut } from "next-auth/react";
+import { usePathname, useRouter } from "next/navigation";
+import { supabase } from "@/lib/supabase";
 import {
     Home, User, Award, BarChart3, Settings, LogOut,
-    UserCircle2, Shield, Users
+    UserCircle2, Shield, Users, Gauge
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -19,6 +19,7 @@ type DashboardNavProps = {
 
 export function DashboardNav({ user }: DashboardNavProps) {
     const pathname = usePathname();
+    const router = useRouter();
 
     const navigation = [
         { id: "/", label: "Home", icon: Home },
@@ -26,18 +27,26 @@ export function DashboardNav({ user }: DashboardNavProps) {
         { id: "/skills", label: "Skills", icon: Award },
         { id: "/certifications", label: "Certifications", icon: Shield },
         ...(["manager", "admin"].includes(user.role)
-            ? [{ id: "/analytics", label: "Analytics", icon: BarChart3 }]
+            ? [
+                { id: "/analytics", label: "Analytics", icon: BarChart3 },
+                { id: "/cockpit", label: "Cockpit", icon: Gauge }
+            ]
             : []
         ),
         { id: "/find-people", label: "Find People", icon: Users },
         ...(user.role === "admin"
-            ? [{ id: "/admin", label: "Admin", icon: Settings }]
+            ? [
+                { id: "/users", label: "Users", icon: Users },
+                { id: "/admin", label: "Admin", icon: Settings }
+            ]
             : []
         ),
     ];
 
-    const handleSignOut = () => {
-        signOut({ callbackUrl: "/login" });
+    const handleSignOut = async () => {
+        await supabase.auth.signOut();
+        router.push("/login"); // Client-side redirect
+        router.refresh();
     };
 
     return (
@@ -81,8 +90,8 @@ export function DashboardNav({ user }: DashboardNavProps) {
                                     key={item.id}
                                     href={item.id}
                                     className={`flex items-center space-x-2 py-4 px-1 border-b-2 font-medium text-sm whitespace-nowrap transition-colors ${isActive
-                                            ? "border-blue-600 text-blue-600"
-                                            : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
+                                        ? "border-blue-600 text-blue-600"
+                                        : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
                                         }`}
                                 >
                                     <Icon className="w-5 h-5" />

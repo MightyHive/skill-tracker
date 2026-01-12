@@ -1,0 +1,230 @@
+"use client";
+
+import { useState, useEffect, useMemo } from "react";
+import {
+    Users, Gauge, Ribbon, Mail, ChevronDown, ChevronRight,
+    X, TrendingUp, CheckCircle2, Loader2
+} from "lucide-react";
+import {
+    Select, SelectContent, SelectItem, SelectTrigger, SelectValue
+} from "@/components/ui/select";
+import {
+    Accordion, AccordionContent, AccordionItem, AccordionTrigger
+} from "@/components/ui/accordion";
+import { Progress } from "@/components/ui/progress";
+import { Button } from "@/components/ui/button";
+import { apiCall } from "@/lib/supabase";
+import { toast } from "sonner";
+import { cn } from "@/lib/utils";
+
+interface CockpitClientProps {
+    user: {
+        id: string;
+        role: string;
+    };
+}
+
+export function CockpitClient({ user }: CockpitClientProps) {
+    const [loading, setLoading] = useState(true);
+    const [teams, setTeams] = useState<string[]>([]);
+    const [selectedTeam, setSelectedTeam] = useState("all");
+    const [cockpitData, setCockpitData] = useState<any[]>([]);
+
+    useEffect(() => {
+        loadTeams();
+    }, []);
+
+    useEffect(() => {
+        loadCockpitData();
+    }, [selectedTeam]);
+
+    const loadTeams = async () => {
+        const result = await apiCall("/api/cockpit/teams");
+        if (result) setTeams(result);
+    };
+
+    const loadCockpitData = async () => {
+        setLoading(true);
+        const result = await apiCall(`/api/cockpit/data?team=${selectedTeam}`);
+        if (result) setCockpitData(result);
+        setLoading(false);
+    };
+
+    const stats = useMemo(() => {
+        if (!cockpitData.length) return { categories: 0, avg: 0, skills: 0 };
+
+        const totalCategories = cockpitData.length;
+        const sumAvg = cockpitData.reduce((acc, cat) => acc + cat.avgCompletion, 0);
+        const avgCompletion = Math.round(sumAvg / totalCategories);
+        const uniqueSkillsCount = cockpitData.reduce((acc, cat) => acc + cat.skillCount, 0);
+
+        return {
+            categories: totalCategories,
+            avg: avgCompletion,
+            skills: uniqueSkillsCount
+        };
+    }, [cockpitData]);
+
+    const sendReminder = (email: string) => {
+        const subject = "Reminder: Please update your Skills Tracker profile";
+        const body = "Hi,\n\nPlease take a moment to update your proficiency levels and certifications in our Skills Tracker. Your contribution helps us understand our team's collective expertise.\n\nThank you!";
+        window.location.href = `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    };
+
+    return (
+        <div className="space-y-10 py-2">
+            {/* Header Section */}
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+                <div className="space-y-2">
+                    <h1 className="text-4xl font-black text-[#0F172A] tracking-tight">Team Skills Cockpit</h1>
+                    <p className="text-lg text-[#64748B] font-medium leading-relaxed">Monitor team skill progress and completion rates</p>
+                </div>
+
+                <div className="flex items-center gap-4 bg-white p-2 rounded-2xl border border-gray-100 shadow-sm">
+                    <div className="w-10 h-10 bg-gray-50 rounded-xl flex items-center justify-center text-gray-500">
+                        <Users className="w-5 h-5" />
+                    </div>
+                    <Select value={selectedTeam} onValueChange={setSelectedTeam}>
+                        <SelectTrigger className="w-[240px] h-12 border-none focus:ring-0 text-base font-bold text-[#0F172A]">
+                            <SelectValue placeholder="All Teams" />
+                        </SelectTrigger>
+                        <SelectContent className="rounded-2xl border-gray-100 shadow-xl">
+                            <SelectItem value="all" className="py-3 font-medium">All Teams</SelectItem>
+                            {teams.map(t => (
+                                <SelectItem key={t} value={t} className="py-3 font-medium">{t}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                </div>
+            </div>
+
+            {/* Stats Cards */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                {[
+                    { label: "Total Categories", value: stats.categories, icon: Ribbon, color: "text-blue-600", bg: "bg-blue-50" },
+                    { label: "Avg Completion", value: `${stats.avg}%`, icon: CheckCircle2, color: "text-emerald-600", bg: "bg-emerald-50" },
+                    { label: "Total Skills", value: stats.skills, icon: TrendingUp, color: "text-orange-600", bg: "bg-orange-50" },
+                ].map((stat, idx) => (
+                    <div key={idx} className="bg-white p-8 rounded-3xl border border-gray-100 shadow-sm hover:shadow-md transition-all duration-300 group">
+                        <div className="flex items-center gap-5">
+                            <div className={cn("w-14 h-14 rounded-2xl flex items-center justify-center transition-transform group-hover:scale-110 duration-300", stat.bg)}>
+                                <stat.icon className={cn("w-7 h-7", stat.color)} />
+                            </div>
+                            <div>
+                                <p className="text-sm font-bold text-[#64748B] uppercase tracking-wider">{stat.label}</p>
+                                <p className="text-3xl font-black text-[#0F172A] mt-1">{stat.value}</p>
+                            </div>
+                        </div>
+                    </div>
+                ))}
+            </div>
+
+            {/* Main Content */}
+            <div className="space-y-6">
+                {loading ? (
+                    <div className="flex flex-col items-center justify-center py-32 space-y-4">
+                        <Loader2 className="w-10 h-10 text-blue-600 animate-spin" />
+                        <p className="text-[#64748B] font-bold animate-pulse">Analyzing team progress...</p>
+                    </div>
+                ) : cockpitData.length > 0 ? (
+                    <Accordion type="multiple" defaultValue={[cockpitData[0].category]} className="space-y-6">
+                        {cockpitData.map((catData) => (
+                            <AccordionItem
+                                key={catData.category}
+                                value={catData.category}
+                                className="border-none bg-white rounded-3xl overflow-hidden shadow-sm hover:shadow-md transition-all duration-300"
+                            >
+                                <AccordionTrigger className="px-8 py-8 hover:no-underline group">
+                                    <div className="flex items-center justify-between w-full pr-4 text-left">
+                                        <div className="flex items-center gap-5">
+                                            <div className="w-12 h-12 bg-gray-50 rounded-2xl flex items-center justify-center text-blue-600 border border-gray-100 group-hover:bg-blue-50 group-hover:border-blue-100 transition-colors">
+                                                <Ribbon className="w-6 h-6" />
+                                            </div>
+                                            <div>
+                                                <div className="flex items-center gap-3">
+                                                    <h3 className="text-2xl font-black text-[#0F172A] leading-none">{catData.category}</h3>
+                                                    <span className="bg-[#F1F5F9] text-[#64748B] text-[10px] font-black px-2.5 py-1 rounded-lg uppercase tracking-wider">
+                                                        {catData.skillCount} skills
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div className="hidden lg:flex items-center gap-12 min-w-[400px]">
+                                            <div className="flex-1 space-y-3">
+                                                <div className="flex justify-between text-[11px] font-black text-[#64748B] uppercase tracking-widest">
+                                                    <span>Category Mastery</span>
+                                                    <span>{catData.avgCompletion}%</span>
+                                                </div>
+                                                <Progress value={catData.avgCompletion} className="h-3 bg-[#F8FAFC] border border-[#F1F5F9]" />
+                                            </div>
+                                            <div className="flex items-center gap-2 text-[#64748B] min-w-[80px] justify-end">
+                                                <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                                                <span className="text-sm font-bold">{catData.informedCount} <span className="opacity-40">/ {catData.totalPossible}</span></span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </AccordionTrigger>
+                                <AccordionContent className="px-8 pb-8 pt-2">
+                                    <div className="grid grid-cols-1 gap-4 border-t border-gray-50 pt-8">
+                                        {catData.people.map((person: any) => (
+                                            <div key={person.id} className="group/row flex items-center justify-between p-5 bg-[#F8FAFC] rounded-2xl hover:bg-white hover:shadow-lg hover:ring-1 hover:ring-blue-100 transition-all duration-300">
+                                                <div className="flex items-center gap-5">
+                                                    <div className="w-14 h-14 bg-gradient-to-br from-blue-500 to-blue-600 rounded-2xl flex items-center justify-center text-white text-xl font-black shadow-lg shadow-blue-200 ring-4 ring-white">
+                                                        {person.name.charAt(0)}
+                                                    </div>
+                                                    <div className="space-y-0.5">
+                                                        <p className="font-black text-[#0F172A] text-lg">{person.name}</p>
+                                                        <p className="text-sm font-medium text-[#64748B]">{person.email}</p>
+                                                    </div>
+                                                </div>
+
+                                                <div className="flex items-center gap-10">
+                                                    <div className="hidden md:block w-[240px] space-y-2">
+                                                        <div className="flex justify-between text-[10px] font-black text-[#64748B] uppercase tracking-widest">
+                                                            <span>Individual Progress</span>
+                                                            <span className="text-blue-600">{person.progress}%</span>
+                                                        </div>
+                                                        <Progress value={person.progress} className="h-2 bg-white border border-gray-100" />
+                                                    </div>
+
+                                                    <div className="flex items-center gap-6">
+                                                        <div className="flex items-center gap-4 text-sm font-bold">
+                                                            <div className="flex items-center gap-1.5 text-emerald-600 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-100">
+                                                                <CheckCircle2 className="w-4 h-4" />
+                                                                {person.informedCount}
+                                                            </div>
+                                                            <div className="flex items-center gap-1.5 text-red-600 bg-red-50 px-3 py-1.5 rounded-xl border border-red-100">
+                                                                <X className="w-4 h-4" />
+                                                                {person.totalCount - person.informedCount}
+                                                            </div>
+                                                        </div>
+
+                                                        <Button
+                                                            variant="ghost"
+                                                            size="icon"
+                                                            onClick={() => sendReminder(person.email)}
+                                                            className="w-12 h-12 rounded-xl bg-white border border-gray-100 text-[#64748B] hover:text-blue-600 hover:bg-blue-50 hover:border-blue-100 hover:shadow-md transition-all duration-300"
+                                                        >
+                                                            <Mail className="w-5 h-5" />
+                                                        </Button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </AccordionContent>
+                            </AccordionItem>
+                        ))}
+                    </Accordion>
+                ) : (
+                    <div className="text-center py-32 bg-gray-50/50 rounded-[40px] border-2 border-dashed border-gray-200">
+                        <Gauge className="w-16 h-16 text-gray-300 mx-auto mb-6" />
+                        <h3 className="text-2xl font-black text-gray-900 mb-2">No Cockpit data found</h3>
+                        <p className="text-gray-500 max-w-sm mx-auto font-medium">We couldn't find any skill progress data for the selected criteria.</p>
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+}

@@ -35,8 +35,8 @@ export function ProfileClient({ user }: ProfileClientProps) {
         title: "",
         team: "",
         department: "",
-        phone: "",
-        bio: "",
+        country: "",
+        region: "",
     });
 
     useEffect(() => {
@@ -52,8 +52,8 @@ export function ProfileClient({ user }: ProfileClientProps) {
                 title: data.title || "",
                 team: data.team || "",
                 department: data.department || "",
-                phone: data.phone || "",
-                bio: data.bio || "",
+                country: data.country || "",
+                region: data.region || "",
             });
         } catch (error) {
             toast.error("Failed to load profile");
@@ -120,6 +120,10 @@ export function ProfileClient({ user }: ProfileClientProps) {
                                     <Users className="w-4 h-4 text-blue-500" />
                                     <span>{profile?.team || "No Team Assigned"}</span>
                                 </div>
+                                <div className="flex items-center gap-3 text-sm text-gray-600">
+                                    <MapPin className="w-4 h-4 text-blue-500" />
+                                    <span>{profile?.country || "No Country"} ({profile?.region || "No Region"})</span>
+                                </div>
                                 <div className="flex items-center gap-3 text-sm text-gray-600 capitalize">
                                     <User className="w-4 h-4 text-blue-500" />
                                     <span>{user.role.replace("_", " ")}</span>
@@ -148,12 +152,21 @@ export function ProfileClient({ user }: ProfileClientProps) {
                                     />
                                 </div>
                                 <div className="space-y-2">
-                                    <Label htmlFor="phone">Phone Number</Label>
+                                    <Label htmlFor="country">Country</Label>
                                     <Input
-                                        id="phone"
-                                        value={formData.phone}
-                                        onChange={e => setFormData(prev => ({ ...prev, phone: e.target.value }))}
-                                        placeholder="+33 6 00 00 00 00"
+                                        id="country"
+                                        value={formData.country}
+                                        onChange={e => setFormData(prev => ({ ...prev, country: e.target.value }))}
+                                        placeholder="e.g. France"
+                                    />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="region">Region</Label>
+                                    <Input
+                                        id="region"
+                                        value={formData.region}
+                                        onChange={e => setFormData(prev => ({ ...prev, region: e.target.value }))}
+                                        placeholder="e.g. EMEA"
                                     />
                                 </div>
                             </div>
@@ -179,16 +192,6 @@ export function ProfileClient({ user }: ProfileClientProps) {
                                 </div>
                             </div>
 
-                            <div className="space-y-2">
-                                <Label htmlFor="bio">Biography</Label>
-                                <Textarea
-                                    id="bio"
-                                    rows={4}
-                                    value={formData.bio}
-                                    onChange={e => setFormData(prev => ({ ...prev, bio: e.target.value }))}
-                                    placeholder="Tell us about yourself..."
-                                />
-                            </div>
 
                             <div className="pt-4">
                                 <Button
