@@ -1,10 +1,9 @@
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
-import { FindPeopleClient } from "@/components/people/FindPeopleClient";
 import { redirect } from "next/navigation";
+import { getUserSession } from "@/lib/supabase-server";
+import { FindPeopleClient } from "@/components/people/FindPeopleClient";
 
 export default async function FindPeoplePage() {
-    const session = await getServerSession(authOptions);
+    const session = await getUserSession();
 
     if (!session) {
         redirect("/login");

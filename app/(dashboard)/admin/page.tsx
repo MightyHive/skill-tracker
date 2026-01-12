@@ -1,10 +1,9 @@
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
-import { AdminClient } from "@/components/admin/AdminClient";
 import { redirect } from "next/navigation";
+import { getUserSession } from "@/lib/supabase-server";
+import { AdminClient } from "@/components/admin/AdminClient";
 
 export default async function AdminPage() {
-    const session = await getServerSession(authOptions);
+    const session = await getUserSession();
 
     if (!session) {
         redirect("/login");

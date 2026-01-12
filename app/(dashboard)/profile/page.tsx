@@ -1,10 +1,9 @@
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
-import { ProfileClient } from "@/components/profile/ProfileClient";
 import { redirect } from "next/navigation";
+import { getUserSession } from "@/lib/supabase-server";
+import { ProfileClient } from "@/components/profile/ProfileClient";
 
 export default async function ProfilePage() {
-    const session = await getServerSession(authOptions);
+    const session = await getUserSession();
 
     if (!session) {
         redirect("/login");

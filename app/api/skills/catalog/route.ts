@@ -1,13 +1,11 @@
 import { NextResponse } from "next/server";
-import { createAdminClient } from "@/lib/supabase-server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { createAdminClient, getUserSession } from "@/lib/supabase-server";
 
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
     const supabaseAdmin = createAdminClient();
-    const session = await getServerSession(authOptions);
+    const session = await getUserSession();
     if (!session) {
         return new NextResponse("Unauthorized", { status: 401 });
     }

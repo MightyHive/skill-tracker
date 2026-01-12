@@ -47,7 +47,7 @@ export async function middleware(request: NextRequest) {
 
     // If user is logged in and on login page, redirect to home
     if (user && request.nextUrl.pathname.startsWith("/login")) {
-        return NextResponse.redirect(new URL("/home", request.url));
+        return NextResponse.redirect(new URL("/", request.url));
     }
 
     return response;

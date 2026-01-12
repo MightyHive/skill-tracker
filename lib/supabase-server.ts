@@ -46,3 +46,31 @@ export function createAdminClient() {
         },
     });
 }
+
+export async function getUserSession() {
+    const supabase = createClient();
+    try {
+        const { data: { user }, error } = await supabase.auth.getUser();
+        if (error || !user) return null;
+
+        // Fetch role from profile
+        const { data: profile } = await supabase
+            .from("user_profiles")
+            .select("role")
+            .eq("id", user.id)
+            .single();
+
+        return {
+            user: {
+                id: user.id,
+                email: user.email!,
+                name: user.user_metadata?.name || user.email?.split("@")[0] || "User",
+                image: user.user_metadata?.avatar_url || user.user_metadata?.picture,
+                role: profile?.role || "team_member"
+            }
+        };
+    } catch (error) {
+        return null;
+    }
+}
+

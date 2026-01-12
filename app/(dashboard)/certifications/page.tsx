@@ -1,10 +1,9 @@
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
-import { CertificationsClient } from "@/components/certifications/CertificationsClient";
 import { redirect } from "next/navigation";
+import { getUserSession } from "@/lib/supabase-server";
+import { CertificationsClient } from "@/components/certifications/CertificationsClient";
 
 export default async function CertificationsPage() {
-    const session = await getServerSession(authOptions);
+    const session = await getUserSession();
 
     if (!session) {
         redirect("/login");

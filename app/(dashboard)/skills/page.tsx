@@ -1,18 +1,12 @@
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
-import { SkillsClient } from "@/components/skills/SkillsClient";
 import { redirect } from "next/navigation";
+import { getUserSession } from "@/lib/supabase-server";
+import { SkillsClient } from "@/components/skills/SkillsClient";
 
-export default async function SkillsPage({
-    searchParams,
-}: {
-    searchParams: { filter?: string };
-}) {
-    const session = await getServerSession(authOptions);
+export default async function SkillsPage() {
+    const session = await getUserSession();
 
     if (!session) {
         redirect("/login");
     }
 
-    return <SkillsClient user={session.user} initialFilter={searchParams.filter} />;
 }
