@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import {
-    Home, User, Award, BarChart3, Settings, LogOut,
+    User, Award, BarChart3, Settings, LogOut,
     UserCircle2, Shield, Users, Gauge
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -22,7 +22,6 @@ export function DashboardNav({ user }: DashboardNavProps) {
     const router = useRouter();
 
     const navigation = [
-        { id: "/", label: "Home", icon: Home },
         { id: "/profile", label: "Profile", icon: User },
         { id: "/skills", label: "Skills", icon: Award },
         { id: "/certifications", label: "Certifications", icon: Shield },

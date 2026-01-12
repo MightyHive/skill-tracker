@@ -1,10 +1,8 @@
-import { getUserSession } from "@/lib/supabase-server";
-import { HomeClient } from "@/components/home/HomeClient";
+import { redirect } from "next/navigation";
 
 export const dynamic = 'force-dynamic';
 
 export default async function HomePage() {
-    const session = await getUserSession();
-
-    return <HomeClient user={session!.user} />;
+    // Redirect to profile page (merged with home)
+    redirect("/profile");
 }
