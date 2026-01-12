@@ -2,8 +2,6 @@ import { NextAuthOptions } from "next-auth";
 import GoogleProvider from "next-auth/providers/google";
 import { createAdminClient } from "./supabase-server";
 
-const supabaseAdmin = createAdminClient();
-
 // Validate environment variables
 if (!process.env.NEXTAUTH_SECRET) {
     console.error("❌ Missing NEXTAUTH_SECRET environment variable.");
@@ -38,6 +36,9 @@ export const authOptions: NextAuthOptions = {
             }
 
             try {
+                // Instantiate Supabase client inside the callback
+                const supabaseAdmin = createAdminClient();
+
                 // 2. Auto-assign role based on email
                 const role = user.email === "yoann.leny@monks.com" ? "admin" : "team_member";
 
@@ -77,6 +78,7 @@ export const authOptions: NextAuthOptions = {
 
                 // Fetch user role from database with hardcoded fallback for admin
                 try {
+                    const supabaseAdmin = createAdminClient();
                     const { data: profile } = await supabaseAdmin
                         .from("user_profiles")
                         .select("role")

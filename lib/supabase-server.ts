@@ -7,15 +7,16 @@ const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
 
 // Server Component Client
 export function createClient() {
+    const cookieStore = cookies();
     return createServerClient(supabaseUrl, supabaseAnonKey, {
         cookies: {
             getAll() {
-                return cookies().getAll();
+                return cookieStore.getAll();
             },
             setAll(cookiesToSet) {
                 try {
                     cookiesToSet.forEach(({ name, value, options }) => {
-                        cookies().set(name, value, options);
+                        cookieStore.set(name, value, options);
                     });
                 } catch {
                     // Ignored
@@ -27,15 +28,16 @@ export function createClient() {
 
 // Admin Client (Server-side only)
 export function createAdminClient() {
+    const cookieStore = cookies();
     return createServerClient(supabaseUrl, supabaseServiceRoleKey, {
         cookies: {
             getAll() {
-                return cookies().getAll();
+                return cookieStore.getAll();
             },
             setAll(cookiesToSet) {
                 try {
                     cookiesToSet.forEach(({ name, value, options }) => {
-                        cookies().set(name, value, options);
+                        cookieStore.set(name, value, options);
                     });
                 } catch {
                     // Ignored

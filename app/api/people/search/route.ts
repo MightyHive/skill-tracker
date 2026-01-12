@@ -3,6 +3,8 @@ import { createAdminClient } from "@/lib/supabase-server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 
+export const dynamic = 'force-dynamic';
+
 export async function GET(request: Request) {
     const supabaseAdmin = createAdminClient();
     const session = await getServerSession(authOptions);
