@@ -1,23 +1,16 @@
-import { createClient } from "@supabase/supabase-js";
+import { createBrowserClient } from "@supabase/ssr";
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
 
 if (!supabaseUrl || !supabaseAnonKey) {
-    console.error("❌ Missing Supabase environment variables. Check your .env.local file.");
+    console.error("❌ Missing Supabase environment variables.");
 }
 
-// Client-side Supabase client
-export const supabase = createClient(
+// Client-side Supabase client singleton
+export const supabase = createBrowserClient(
     supabaseUrl || "https://placeholder-url.supabase.co",
     supabaseAnonKey || "placeholder-key"
-);
-
-// Server-side Supabase client (for API routes)
-export const supabaseAdmin = createClient(
-    supabaseUrl || "https://placeholder-url.supabase.co",
-    supabaseServiceRoleKey || "placeholder-key"
 );
 
 // API helper function

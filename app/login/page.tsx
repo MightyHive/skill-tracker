@@ -1,13 +1,14 @@
 "use client";
 import React from 'react';
-import { createClientComponentClient } from "@supabase/auth-helpers-nextjs";
+import { supabase } from "@/lib/supabase";
 import { UserCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { toast } from "sonner";
+import { useRouter } from "next/navigation";
 
 export default function LoginPage() {
-    const supabase = createClientComponentClient();
+    const router = useRouter();
 
     const handleGoogleSignIn = async () => {
         try {

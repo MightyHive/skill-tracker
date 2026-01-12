@@ -1,42 +1,67 @@
-import { withAuth } from "next-auth/middleware";
-import { NextResponse } from "next/server";
+import { createServerClient, type CookieOptions } from "@supabase/ssr";
+import { NextResponse, type NextRequest } from "next/server";
 
-export default withAuth(
-    function middleware(req) {
-        const token = req.nextauth.token;
-        const path = req.nextUrl.pathname;
-
-        // Admin-only routes
-        if (path.startsWith("/admin") && token?.role !== "admin") {
-            return NextResponse.redirect(new URL("/", req.url));
-        }
-
-        // Manager/Admin routes
-        if (path.startsWith("/analytics")) {
-            if (!["manager", "admin"].includes(token?.role as string)) {
-                return NextResponse.redirect(new URL("/", req.url));
-            }
-        }
-
-        return NextResponse.next();
-    },
-    {
-        callbacks: {
-            authorized: ({ token }) => !!token,
+export async function middleware(request: NextRequest) {
+    let response = NextResponse.next({
+        request: {
+            headers: request.headers,
         },
+    });
+
+    const supabase = createServerClient(
+        process.env.NEXT_PUBLIC_SUPABASE_URL!,
+        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+        {
+            cookies: {
+                getAll() {
+                    return request.cookies.getAll();
+                },
+                setAll(cookiesToSet) {
+                    cookiesToSet.forEach(({ name, value, options }) => {
+                        request.cookies.set(name, value);
+                    });
+                    response = NextResponse.next({
+                        request: {
+                            headers: request.headers,
+                        },
+                    });
+                    cookiesToSet.forEach(({ name, value, options }) => {
+                        response.cookies.set(name, value, options);
+                    });
+                },
+            },
+        }
+    );
+
+    // Refreshing the session cookie is required for the Server Components
+    // to function correctly.
+    const { data: { user } } = await supabase.auth.getUser();
+
+    // Loop prevention: If user is not logged in and not on a public path, redirect to login
+    if (!user && !request.nextUrl.pathname.startsWith("/login") && !request.nextUrl.pathname.startsWith("/auth")) {
+        // Exclude public assets
+        if (!request.nextUrl.pathname.startsWith("/_next") && !request.nextUrl.pathname.startsWith("/static")) {
+            return NextResponse.redirect(new URL("/login", request.url));
+        }
     }
-);
+
+    // If user is logged in and on login page, redirect to home
+    if (user && request.nextUrl.pathname.startsWith("/login")) {
+        return NextResponse.redirect(new URL("/home", request.url));
+    }
+
+    return response;
+}
 
 export const config = {
     matcher: [
         /*
          * Match all request paths except for the ones starting with:
-         * - api/auth (NextAuth routes)
          * - _next/static (static files)
          * - _next/image (image optimization files)
          * - favicon.ico (favicon file)
-         * - login (login page)
+         * Feel free to modify this pattern to include more paths.
          */
-        "/((?!api/auth|_next/static|_next/image|favicon.ico|login).*)",
+        "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
     ],
 };

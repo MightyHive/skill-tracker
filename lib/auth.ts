@@ -1,6 +1,8 @@
 import { NextAuthOptions } from "next-auth";
 import GoogleProvider from "next-auth/providers/google";
-import { supabaseAdmin } from "./supabase";
+import { createAdminClient } from "./supabase-server";
+
+const supabaseAdmin = createAdminClient();
 
 // Validate environment variables
 if (!process.env.NEXTAUTH_SECRET) {
