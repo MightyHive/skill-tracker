@@ -29,12 +29,10 @@ export default function LoginPage() {
 
             if (error) {
                 toast.error("Failed to sign in with Google");
-                console.error(error);
             } else {
                 router.refresh();
             }
         } catch (error) {
-            console.error("Login error:", error);
             toast.error("An unexpected error occurred");
         }
     };

@@ -11,20 +11,12 @@ import { apiCall } from "@/lib/supabase";
 import { toast } from "sonner";
 import debounce from "lodash.debounce";
 import { Button } from "@/components/ui/button";
+import { SkillCatalog, UserSkill } from "@/types";
 
 interface SkillRowProps {
-    skill: {
-        id: string;
-        name: string;
-        category: string;
-        description?: string;
-    };
+    skill: SkillCatalog;
     userId: string;
-    initialAssessment?: {
-        proficiency: number;
-        want_to_learn: boolean;
-        has_cert: boolean;
-    };
+    initialAssessment?: UserSkill;
 }
 
 export function SkillRow({ skill, userId, initialAssessment }: SkillRowProps) {

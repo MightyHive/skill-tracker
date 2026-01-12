@@ -16,22 +16,17 @@ import {
 } from "lucide-react";
 import { apiCall } from "@/lib/supabase";
 import { toast } from "sonner";
+import { UserProfile, User as UserType, ProfileFormData } from "@/types";
 
 interface ProfileClientProps {
-    user: {
-        id: string;
-        name: string;
-        email: string;
-        image?: string;
-        role: string;
-    };
+    user: UserType;
 }
 
 export function ProfileClient({ user }: ProfileClientProps) {
-    const [profile, setProfile] = useState<any>(null);
+    const [profile, setProfile] = useState<UserProfile | null>(null);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
-    const [formData, setFormData] = useState({
+    const [formData, setFormData] = useState<ProfileFormData>({
         title: "",
         team: "",
         department: "",

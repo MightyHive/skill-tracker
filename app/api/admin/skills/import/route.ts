@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient, getUserSession } from "@/lib/supabase-server";
+import { handleApiError } from "@/lib/utils";
+import { SkillImportData } from "@/types";
 
 export const dynamic = 'force-dynamic';
 
@@ -11,7 +13,7 @@ export async function POST(request: Request) {
     }
 
     try {
-        const skills = await request.json();
+        const skills: SkillImportData[] = await request.json();
 
         if (!Array.isArray(skills)) {
             return new NextResponse("Invalid input: Expected an array of skills", { status: 400 });
@@ -35,7 +37,8 @@ export async function POST(request: Request) {
             message: `Successfully imported ${data.length} skills`,
             count: data.length
         });
-    } catch (error: any) {
-        return new NextResponse(error.message, { status: 500 });
+    } catch (error) {
+        const { message, status } = handleApiError(error);
+        return new NextResponse(message, { status });
     }
 }

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient, getUserSession } from "@/lib/supabase-server";
+import { handleApiError } from "@/lib/utils";
 
 export async function PATCH(
     request: Request,
@@ -12,25 +13,30 @@ export async function PATCH(
         return new NextResponse("Unauthorized", { status: 401 });
     }
 
-    const body = await request.json();
-    const { role, team } = body;
+    try {
+        const body = await request.json();
+        const { role, team } = body;
 
-    const updateData: any = {};
-    if (role !== undefined) updateData.role = role;
-    if (team !== undefined) updateData.team = team;
+        const updateData: Record<string, string> = {
+            updated_at: new Date().toISOString()
+        };
+        if (role !== undefined) updateData.role = role;
+        if (team !== undefined) updateData.team = team;
 
-    updateData.updated_at = new Date().toISOString();
+        const { data, error } = await supabase
+            .from("user_profiles")
+            .update(updateData)
+            .eq("id", params.id)
+            .select()
+            .single();
 
-    const { data, error } = await supabase
-        .from("user_profiles")
-        .update(updateData)
-        .eq("id", params.id)
-        .select()
-        .single();
+        if (error) {
+            throw error;
+        }
 
-    if (error) {
-        return new NextResponse(error.message, { status: 500 });
+        return NextResponse.json(data);
+    } catch (error) {
+        const { message, status } = handleApiError(error);
+        return new NextResponse(message, { status });
     }
-
-    return NextResponse.json(data);
 }

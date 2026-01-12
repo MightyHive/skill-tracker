@@ -12,18 +12,17 @@ import { apiCall } from "@/lib/supabase";
 import { toast } from "sonner";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Progress } from "@/components/ui/progress";
+import { SkillCatalog, UserSkill, User } from "@/types";
+import { logger } from "@/lib/utils";
 
 interface SkillsClientProps {
-    user: {
-        id: string;
-        role: string;
-    };
+    user: User;
     initialFilter?: string;
 }
 
 export function SkillsClient({ user, initialFilter }: SkillsClientProps) {
-    const [catalog, setCatalog] = useState<any[]>([]);
-    const [userSkills, setUserSkills] = useState<any[]>([]);
+    const [catalog, setCatalog] = useState<SkillCatalog[]>([]);
+    const [userSkills, setUserSkills] = useState<UserSkill[]>([]);
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState("");
     const [category, setCategory] = useState("all");
@@ -44,7 +43,7 @@ export function SkillsClient({ user, initialFilter }: SkillsClientProps) {
         if (catalogResult.status === "fulfilled") {
             setCatalog(catalogResult.value || []);
         } else {
-            console.error("Failed to load catalog:", catalogResult.reason);
+            logger.error("Failed to load catalog:", catalogResult.reason);
             toast.error("Failed to load skills catalog");
             setCatalog([]);
         }
@@ -53,7 +52,7 @@ export function SkillsClient({ user, initialFilter }: SkillsClientProps) {
             setUserSkills(userSkillsResult.value || []);
         } else {
             // If user skills cannot be loaded, still render catalog with empty assessments
-            console.warn("User skills unavailable:", userSkillsResult.reason);
+            logger.warn("User skills unavailable:", userSkillsResult.reason);
             setUserSkills([]);
         }
 

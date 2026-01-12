@@ -26,3 +26,77 @@ export function getTimeSince(date: string | Date): string {
     if (days < 365) return `${Math.floor(days / 30)} months ago`;
     return `${Math.floor(days / 365)} years ago`;
 }
+
+// Logger utility - only logs in development
+const isDevelopment = process.env.NODE_ENV === "development";
+
+export const logger = {
+    log: (...args: unknown[]) => {
+        if (isDevelopment) {
+            console.log(...args);
+        }
+    },
+    warn: (...args: unknown[]) => {
+        if (isDevelopment) {
+            console.warn(...args);
+        }
+    },
+    error: (...args: unknown[]) => {
+        if (isDevelopment) {
+            console.error(...args);
+        }
+    },
+    info: (...args: unknown[]) => {
+        if (isDevelopment) {
+            console.info(...args);
+        }
+    },
+};
+
+// Error handling utilities
+export class AppError extends Error {
+    constructor(
+        message: string,
+        public statusCode: number = 500,
+        public code?: string
+    ) {
+        super(message);
+        this.name = "AppError";
+    }
+}
+
+export function handleApiError(error: unknown): { message: string; status: number } {
+    if (error instanceof AppError) {
+        return {
+            message: error.message,
+            status: error.statusCode,
+        };
+    }
+
+    if (error instanceof Error) {
+        logger.error("Unexpected error:", error);
+        return {
+            message: error.message || "An unexpected error occurred",
+            status: 500,
+        };
+    }
+
+    logger.error("Unknown error:", error);
+    return {
+        message: "An unexpected error occurred",
+        status: 500,
+    };
+}
+
+// Validation utilities
+export function validateEmail(email: string): boolean {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return emailRegex.test(email);
+}
+
+export function validateRequired(value: unknown, fieldName: string): void {
+    if (!value) {
+        throw new AppError(`${fieldName} is required`, 400);
+    }
+}
+

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient, getUserSession } from "@/lib/supabase-server";
+import { handleApiError } from "@/lib/utils";
 
 export const dynamic = 'force-dynamic';
 
@@ -48,7 +49,8 @@ export async function GET(request: Request) {
         if (error) throw error;
 
         return NextResponse.json(users);
-    } catch (error: any) {
-        return new NextResponse(error.message, { status: 500 });
+    } catch (error) {
+        const { message, status } = handleApiError(error);
+        return new NextResponse(message, { status });
     }
 }
