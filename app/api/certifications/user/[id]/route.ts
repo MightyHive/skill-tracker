@@ -52,6 +52,8 @@ export async function POST(
         issuing_organization,
         issue_date,
         expiry_date,
+        credential_id,
+        verification_url,
         file_url
     } = body;
 
@@ -65,6 +67,8 @@ export async function POST(
             issuing_organization,
             issue_date,
             expiry_date,
+            credential_id,
+            verification_url,
             file_url,
             updated_at: new Date().toISOString(),
         })

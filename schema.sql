@@ -51,6 +51,8 @@ CREATE TABLE IF NOT EXISTS user_certifications (
   issuing_organization TEXT,
   issue_date DATE,
   expiry_date DATE,
+  credential_id TEXT, -- Optional credential/certificate ID
+  verification_url TEXT, -- Optional verification link
   file_url TEXT,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()

@@ -39,6 +39,8 @@ export function CertificationsClient({ user }: CertificationsClientProps) {
         issuing_organization: "",
         issue_date: "",
         expiry_date: "",
+        credential_id: "",
+        verification_url: "",
         file_url: "",
     });
 
@@ -112,6 +114,8 @@ export function CertificationsClient({ user }: CertificationsClientProps) {
                 issuing_organization: "",
                 issue_date: "",
                 expiry_date: "",
+                credential_id: "",
+                verification_url: "",
                 file_url: "",
             });
             loadCertifications();
@@ -203,7 +207,26 @@ export function CertificationsClient({ user }: CertificationsClientProps) {
                             </div>
 
                             <div className="space-y-2">
-                                <Label>Upload Certificate (PDF / Image)</Label>
+                                <Label>Credential ID</Label>
+                                <Input
+                                    value={newCert.credential_id}
+                                    onChange={e => setNewCert(prev => ({ ...prev, credential_id: e.target.value }))}
+                                    placeholder="Optional"
+                                />
+                            </div>
+
+                            <div className="space-y-2">
+                                <Label>Verification URL</Label>
+                                <Input
+                                    type="url"
+                                    value={newCert.verification_url}
+                                    onChange={e => setNewCert(prev => ({ ...prev, verification_url: e.target.value }))}
+                                    placeholder="https://..."
+                                />
+                            </div>
+
+                            <div className="space-y-2">
+                                <Label>Upload Certificate File (Optional)</Label>
                                 <div
                                     {...getRootProps()}
                                     className={cn(
@@ -222,8 +245,8 @@ export function CertificationsClient({ user }: CertificationsClientProps) {
                                     ) : (
                                         <div className="space-y-1">
                                             <Upload className="w-8 h-8 text-gray-400 mx-auto mb-2" />
-                                            <p className="text-sm font-medium text-gray-700">Click or drag file to upload</p>
-                                            <p className="text-xs text-gray-500">PDF, PNG, JPG up to 10MB</p>
+                                            <p className="text-sm font-medium text-gray-700">Click to upload or drag and drop</p>
+                                            <p className="text-xs text-gray-500">PDF, JPG, PNG (max 10MB)</p>
                                         </div>
                                     )}
                                 </div>
@@ -272,6 +295,8 @@ export function CertificationsClient({ user }: CertificationsClientProps) {
                                 <TableHead>Organization</TableHead>
                                 <TableHead>Issued</TableHead>
                                 <TableHead>Expires</TableHead>
+                                <TableHead>Credential ID</TableHead>
+                                <TableHead>Verification</TableHead>
                                 <TableHead>Proof</TableHead>
                                 <TableHead className="text-right">Actions</TableHead>
                             </TableRow>
@@ -292,6 +317,21 @@ export function CertificationsClient({ user }: CertificationsClientProps) {
                                             </span>
                                         </TableCell>
                                         <TableCell>
+                                            <span className="text-sm text-gray-600">
+                                                {cert.credential_id || <span className="text-gray-400 italic text-xs">-</span>}
+                                            </span>
+                                        </TableCell>
+                                        <TableCell>
+                                            {cert.verification_url ? (
+                                                <a href={cert.verification_url} target="_blank" rel="noreferrer" className="text-blue-600 hover:text-blue-800 flex items-center gap-1">
+                                                    <ExternalLink className="w-4 h-4" />
+                                                    Verify
+                                                </a>
+                                            ) : (
+                                                <span className="text-gray-400 italic text-xs">-</span>
+                                            )}
+                                        </TableCell>
+                                        <TableCell>
                                             {cert.file_url ? (
                                                 <a href={cert.file_url} target="_blank" rel="noreferrer" className="text-blue-600 hover:text-blue-800 flex items-center gap-1">
                                                     <FileText className="w-4 h-4" />
@@ -310,7 +350,7 @@ export function CertificationsClient({ user }: CertificationsClientProps) {
                                 ))
                             ) : (
                                 <TableRow>
-                                    <TableCell colSpan={6} className="text-center py-10 text-gray-500">
+                                    <TableCell colSpan={8} className="text-center py-10 text-gray-500">
                                         No certifications found. Click &quot;Add Certification&quot; to record your first one.
                                     </TableCell>
                                 </TableRow>
