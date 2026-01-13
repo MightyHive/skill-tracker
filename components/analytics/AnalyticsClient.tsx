@@ -88,7 +88,7 @@ export function AnalyticsClient({ user }: AnalyticsClientProps) {
                             <div>
                                 <p className="text-sm font-medium text-gray-500 uppercase tracking-wider">Average Proficiency</p>
                                 <p className="text-2xl font-bold text-gray-900">
-                                    {(data?.chartData?.reduce((a: any, b: any) => a + b.average, 0) / (data?.chartData?.length || 1)).toFixed(1)} / 5.0
+                                    {data?.globalAverage || 0} / 4.0
                                 </p>
                             </div>
                         </div>

@@ -79,5 +79,19 @@ export async function POST(
         return new NextResponse(error.message, { status: 500 });
     }
 
+    // Sync with user_skills if skill_id is provided
+    if (skill_id) {
+        await supabase
+            .from("user_skills")
+            .upsert({
+                user_id: params.id,
+                skill_id,
+                has_cert: true,
+                updated_at: new Date().toISOString(),
+            }, {
+                onConflict: "user_id,skill_id"
+            });
+    }
+
     return NextResponse.json(data);
 }

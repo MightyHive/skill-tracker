@@ -26,18 +26,23 @@ export async function GET(request: Request) {
         title,
         team,
         department,
-        user_skills!inner (
+        region,
+        user_skills${skillId ? '!inner' : ''} (
           proficiency,
           skill_id,
+          has_cert,
           skill_catalog (
             name
           )
         )
       `)
-            .gte("user_skills.proficiency", parseInt(proficiency));
 
         if (skillId) {
             query = query.eq("user_skills.skill_id", skillId);
+            // Default to at least Beginner (1) if no proficiency is selected
+            // This ensures we only return people who have assessed the skill
+            const minProficiency = parseInt(proficiency) || 1;
+            query = query.gte("user_skills.proficiency", minProficiency);
         }
 
         if (team) {

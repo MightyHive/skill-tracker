@@ -54,6 +54,11 @@ export async function PATCH(
         const body = await request.json();
         const { title, team, department, country, region } = body;
 
+        // Calculate profile completeness
+        const fields = [title, team, department, country, region];
+        const filledFields = fields.filter(f => f && typeof f === 'string' && f.trim() !== "").length;
+        const profile_completeness = Math.round((filledFields / fields.length) * 100);
+
         const { data, error } = await supabase
             .from("user_profiles")
             .update({
@@ -62,6 +67,7 @@ export async function PATCH(
                 department,
                 country,
                 region,
+                profile_completeness,
                 updated_at: new Date().toISOString(),
             })
             .eq("id", params.id)

@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import {
-    Search, Mail, Loader2, Award, Globe, Plus, X, TrendingUp, Users, Filter, Check, ChevronsUpDown, Building2, Landmark, Palmtree, Compass
+    Search, Mail, Loader2, Award, Globe, Plus, X, TrendingUp, Users, Filter, Check, ChevronsUpDown, Building2, Landmark, Palmtree, Compass, MessageSquare
 } from "lucide-react";
 import { apiCall } from "@/lib/supabase";
 import { toast } from "sonner";
@@ -136,14 +136,20 @@ function SkillCriterionItem({
                             </Button>
                         </PopoverTrigger>
                         <PopoverContent
-                            className="p-0 rounded-2xl border-[#E2E8F0] shadow-xl overflow-hidden"
+                            className="p-0 rounded-2xl border-none shadow-2xl overflow-hidden bg-white/95 backdrop-blur-xl"
                             side="bottom"
                             align="start"
-                            sideOffset={4}
+                            sideOffset={8}
                             style={{ width: 'var(--radix-popover-trigger-width)' }}
                         >
-                            <Command className="rounded-2xl">
-                                <CommandInput placeholder="Search skills..." className="h-10 border-none ring-0 text-xs" />
+                            <Command className="rounded-2xl border-none">
+                                <div className="flex items-center border-b border-slate-100 px-3">
+                                    <Search className="mr-2 h-4 w-4 shrink-0 opacity-50 text-blue-600" />
+                                    <CommandInput
+                                        placeholder="Search skills..."
+                                        className="h-11 border-none focus:ring-0 text-xs bg-transparent"
+                                    />
+                                </div>
                                 <CommandList className="max-h-[300px] overflow-y-auto min-h-[100px]">
                                     {loadingCatalog && (
                                         <div className="flex items-center justify-center p-8">
@@ -230,6 +236,7 @@ export function FindPeopleClient({ user }: FindPeopleClientProps) {
         { id: Math.random().toString(36).substr(2, 9), skillId: "", proficiencies: [], learning: false, certified: false }
     ]);
     const [openPopoverId, setOpenPopoverId] = useState<string | null>(null);
+    const [selectedRegions, setSelectedRegions] = useState<string[]>([]);
 
     useEffect(() => {
         loadCatalog();
@@ -318,6 +325,20 @@ export function FindPeopleClient({ user }: FindPeopleClientProps) {
         };
     }, [people]);
 
+    // Filter people by selected regions
+    const filteredPeople = useMemo(() => {
+        if (selectedRegions.length === 0) return people;
+        return people.filter(p => p.region && selectedRegions.includes(p.region));
+    }, [people, selectedRegions]);
+
+    const toggleRegion = (region: string) => {
+        setSelectedRegions(prev =>
+            prev.includes(region)
+                ? prev.filter(r => r !== region)
+                : [...prev, region]
+        );
+    };
+
     if (loading) {
         return (
             <div className="flex items-center justify-center py-20">
@@ -339,25 +360,41 @@ export function FindPeopleClient({ user }: FindPeopleClientProps) {
                 {[
                     { label: "Talents Found", value: stats.total, icon: <Users className="w-5 h-5 text-blue-500" /> },
                     { label: "Certified", value: stats.certified, icon: <Award className="w-5 h-5 text-orange-400" /> },
-                    { label: "NAMER", value: stats.regions["NAMER"], icon: <Building2 className="w-5 h-5 text-indigo-500" /> },
-                    { label: "EMEA", value: stats.regions["EMEA"], icon: <Landmark className="w-5 h-5 text-emerald-500" /> },
-                    { label: "LATAM", value: stats.regions["LATAM"], icon: <Palmtree className="w-5 h-5 text-rose-500" /> },
-                    { label: "APAC", value: stats.regions["APAC"], icon: <Compass className="w-5 h-5 text-amber-500" /> },
-                ].map((stat, idx) => (
-                    <Card key={idx} className="border-none shadow-sm rounded-2xl overflow-hidden bg-white">
-                        <CardContent className="p-4 py-6">
-                            <div className="flex items-center gap-4">
-                                <div className="p-2.5 bg-[#F1F5F9] rounded-xl shrink-0">
-                                    {stat.icon}
+                    { label: "NAMER", value: stats.regions["NAMER"], icon: <Building2 className="w-5 h-5 text-indigo-500" />, key: "NAMER" },
+                    { label: "EMEA", value: stats.regions["EMEA"], icon: <Landmark className="w-5 h-5 text-emerald-500" />, key: "EMEA" },
+                    { label: "LATAM", value: stats.regions["LATAM"], icon: <Palmtree className="w-5 h-5 text-rose-500" />, key: "LATAM" },
+                    { label: "APAC", value: stats.regions["APAC"], icon: <Compass className="w-5 h-5 text-amber-500" />, key: "APAC" },
+                ].map((stat, idx) => {
+                    const isSelected = stat.key && selectedRegions.includes(stat.key);
+                    const isRegion = !!stat.key;
+
+                    return (
+                        <Card
+                            key={idx}
+                            className={cn(
+                                "border-none shadow-sm rounded-2xl overflow-hidden cursor-pointer transition-all duration-300",
+                                isSelected ? "ring-2 ring-blue-600 bg-blue-50/50" : "bg-white hover:bg-slate-50",
+                                !isRegion && "cursor-default hover:bg-white"
+                            )}
+                            onClick={() => stat.key && toggleRegion(stat.key)}
+                        >
+                            <CardContent className="p-4 py-6">
+                                <div className="flex items-center gap-4">
+                                    <div className={cn(
+                                        "p-2.5 rounded-xl shrink-0 transition-colors",
+                                        isSelected ? "bg-blue-600/10" : "bg-slate-50"
+                                    )}>
+                                        {stat.icon}
+                                    </div>
+                                    <div className="min-w-0">
+                                        <h3 className="text-xl font-black text-[#0F172A] leading-tight">{stat.value}</h3>
+                                        <p className="text-[10px] font-bold text-[#94A3B8] uppercase tracking-wider truncate">{stat.label}</p>
+                                    </div>
                                 </div>
-                                <div className="min-w-0">
-                                    <h3 className="text-xl font-black text-[#0F172A] leading-tight">{stat.value}</h3>
-                                    <p className="text-[10px] font-bold text-[#94A3B8] uppercase tracking-wider truncate">{stat.label}</p>
-                                </div>
-                            </div>
-                        </CardContent>
-                    </Card>
-                ))}
+                            </CardContent>
+                        </Card>
+                    );
+                })}
             </div>
 
             {/* Main Layout: Sidebar (Wider) + Directory */}
@@ -422,18 +459,30 @@ export function FindPeopleClient({ user }: FindPeopleClientProps) {
                                 </div>
                                 <div>
                                     <h2 className="text-xl font-black text-[#0F172A] tracking-tight">Talent Directory</h2>
-                                    <p className="text-xs font-medium text-[#64748B]">{people.length} matching experts discovered</p>
+                                    <p className="text-xs font-medium text-[#64748B]">{filteredPeople.length} matching experts discovered</p>
                                 </div>
                             </div>
-                            <div className="flex items-center gap-2 bg-[#F1F5F9] px-3 py-1.5 rounded-full">
-                                <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
-                                <span className="text-[9px] font-black text-[#64748B] uppercase tracking-widest">Real-time update</span>
+                            <div className="flex items-center gap-2">
+                                {selectedRegions.length > 0 && (
+                                    <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={() => setSelectedRegions([])}
+                                        className="text-[9px] font-black uppercase text-blue-600 hover:text-blue-700 bg-blue-50"
+                                    >
+                                        Clear Region Filters
+                                    </Button>
+                                )}
+                                <div className="flex items-center gap-2 bg-[#F1F5F9] px-3 py-1.5 rounded-full">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
+                                    <span className="text-[9px] font-black text-[#64748B] uppercase tracking-widest">Real-time update</span>
+                                </div>
                             </div>
                         </div>
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            {people.length > 0 ? (
-                                people.map(person => (
+                            {filteredPeople.length > 0 ? (
+                                filteredPeople.map(person => (
                                     <Card key={person.id} className="border border-[#F1F5F9] shadow-none rounded-[1.5rem] overflow-hidden bg-white hover:shadow-lg hover:border-blue-100 transition-all duration-500 group relative">
                                         <CardContent className="p-5">
                                             <div className="flex items-start gap-4 mb-4">
@@ -452,7 +501,7 @@ export function FindPeopleClient({ user }: FindPeopleClientProps) {
                                                         <span className="w-1 h-1 rounded-full bg-[#CBD5E1]" />
                                                         <div className="inline-flex items-center gap-1 text-blue-600">
                                                             <Globe className="w-3 h-3" />
-                                                            <span className="text-[9px] font-black uppercase tracking-widest">{person.region || "TAMER"}</span>
+                                                            <span className="text-[9px] font-black uppercase tracking-widest">{person.region || "GLOBAL"}</span>
                                                         </div>
                                                     </div>
                                                 </div>
@@ -466,18 +515,21 @@ export function FindPeopleClient({ user }: FindPeopleClientProps) {
                                                 <div className="grid grid-cols-2 gap-2">
                                                     <Button
                                                         size="sm"
-                                                        className="rounded-xl bg-[#0F172A] hover:bg-blue-600 h-9 font-black text-[10px] uppercase tracking-widest transition-all shadow-lg shadow-black/5 hover:shadow-blue-200"
+                                                        className="rounded-xl bg-white hover:bg-slate-50 h-9 font-black text-[10px] uppercase tracking-widest transition-all shadow-lg shadow-black/5 hover:shadow-black/10 text-[#4A154B] border border-slate-100"
+                                                        onClick={() => window.open(`https://slack.com/app_redirect?channel=${person.email}`, '_blank')}
                                                     >
-                                                        <Mail className="w-3.5 h-3.5 mr-2" />
-                                                        Connect
-                                                    </Button>
-                                                    <Button
-                                                        size="sm"
-                                                        variant="outline"
-                                                        className="rounded-xl border-[#E2E8F0] hover:bg-slate-50 h-9 font-black text-[10px] uppercase tracking-widest transition-all"
-                                                    >
-                                                        <TrendingUp className="w-3.5 h-3.5 mr-2" />
-                                                        Analytics
+                                                        <svg
+                                                            className="w-4 h-4 mr-2"
+                                                            viewBox="0 0 122.8 122.8"
+                                                            role="img"
+                                                            aria-label="Slack icon"
+                                                        >
+                                                            <path d="M25.8 77.6c0 7.1-5.8 12.9-12.9 12.9S0 84.7 0 77.6s5.8-12.9 12.9-12.9h12.9v12.9zm6.4 0c0-7.1 5.8-12.9 12.9-12.9s12.9 5.8 12.9 12.9v32.3c0 7.1-5.8 12.9-12.9 12.9s-12.9-5.8-12.9-12.9V77.6z" fill="#e01e5a" />
+                                                            <path d="M45.1 25.8c-7.1 0-12.9-5.8-12.9-12.9S38 0 45.1 0s12.9 5.8 12.9 12.9v12.9H45.1zm0 6.4c7.1 0 12.9 5.8 12.9 12.9s-5.8 12.9-12.9 12.9H12.9C5.8 58 0 52.2 0 45.1s5.8-12.9 12.9-12.9h32.2z" fill="#36c5f0" />
+                                                            <path d="M97 45.1c0-7.1 5.8-12.9 12.9-12.9s12.9 5.8 12.9 12.9-5.8 12.9-12.9 12.9H97V45.1zm-6.4 0c0 7.1-5.8 12.9-12.9 12.9s-12.9-5.8-12.9-12.9V12.9C77.7 5.8 83.5 0 90.6 0s12.9 5.8 12.9 12.9v32.2z" fill="#2eb67d" />
+                                                            <path d="M77.7 97c7.1 0 12.9 5.8 12.9 12.9s-5.8 12.9-12.9 12.9-12.9-5.8-12.9-12.9V97h12.9zm0-6.4c-7.1 0-12.9-5.8-12.9-12.9s5.8-12.9 12.9-12.9h32.3c7.1 0 12.9 5.8 12.9 12.9s-5.8 12.9-12.9 12.9H77.7z" fill="#ecb22e" />
+                                                        </svg>
+                                                        Slack
                                                     </Button>
                                                 </div>
                                             </div>

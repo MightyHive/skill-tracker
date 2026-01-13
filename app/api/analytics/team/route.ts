@@ -43,9 +43,13 @@ export async function GET() {
             count: categoryStats[cat].count
         }));
 
+        const totalSum = userSkills.reduce((acc: number, curr: any) => acc + curr.proficiency, 0);
+        const globalAverage = userSkills.length > 0 ? Number((totalSum / userSkills.length).toFixed(1)) : 0;
+
         return NextResponse.json({
             chartData,
             totalAssessments: userSkills.length,
+            globalAverage
         });
     } catch (error: any) {
         return new NextResponse(error.message, { status: 500 });
