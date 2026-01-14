@@ -39,7 +39,14 @@ export interface SkillCatalog {
     name: string;
     category: string;
     description?: string;
+    is_active?: boolean;
     created_at?: string;
+}
+
+export interface SkillUsageStats {
+    usersWithExperience: number;
+    usersWantingToLearn: number;
+    totalUsers: number;
 }
 
 export interface UserSkill {

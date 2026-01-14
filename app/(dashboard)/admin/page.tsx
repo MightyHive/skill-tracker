@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { getUserSession } from "@/lib/supabase-server";
-import { AdminClient } from "@/components/admin/AdminClient";
+import { SkillManagementClient } from "@/components/admin/SkillManagementClient";
 
 export default async function AdminPage() {
     const session = await getUserSession();
@@ -13,5 +13,5 @@ export default async function AdminPage() {
         redirect("/");
     }
 
-    return <AdminClient user={session.user} />;
+    return <SkillManagementClient user={session.user} />;
 }
