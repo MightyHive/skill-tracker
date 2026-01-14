@@ -66,38 +66,38 @@ export function SkillRow({ skill, userId, initialAssessment }: SkillRowProps) {
     };
 
     return (
-        <div className="group flex flex-col md:flex-row md:items-center justify-between p-6 bg-white rounded-2xl border border-transparent hover:border-blue-100 hover:shadow-sm transition-all duration-300 gap-6">
+        <div className="group flex flex-col md:flex-row md:items-center justify-between p-3 bg-white rounded-lg border border-transparent hover:border-blue-100 hover:shadow-sm transition-all duration-200 gap-3">
             <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-3 mb-1">
-                    <h4 className="font-bold text-[#0F172A] text-lg leading-snug">{skill.name}</h4>
-                    {saving && <Loader2 className="w-4 h-4 text-blue-500 animate-spin" />}
+                <div className="flex items-center gap-2 mb-0.5">
+                    <h4 className="font-semibold text-gray-900 text-sm leading-tight">{skill.name}</h4>
+                    {saving && <Loader2 className="w-3 h-3 text-blue-500 animate-spin" />}
                 </div>
                 {skill.description && (
-                    <p className="text-[#64748B] text-[15px] leading-relaxed line-clamp-1">{skill.description}</p>
+                    <p className="text-gray-500 text-xs leading-snug line-clamp-1">{skill.description}</p>
                 )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-6 lg:gap-8">
+            <div className="flex flex-wrap items-center gap-4">
                 {/* Actions Group */}
-                <div className="flex items-center gap-5">
+                <div className="flex items-center gap-3">
                     {/* Proficiency (Includes "None" icon) */}
                     <StarRating rating={assessment.proficiency} onRatingChange={updateProficiency} />
                 </div>
 
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2">
                     {/* Want to Learn Button */}
                     <Button
                         variant="ghost"
                         size="sm"
                         onClick={() => toggleWantToLearn(!assessment.want_to_learn)}
                         className={cn(
-                            "h-10 px-4 rounded-xl flex items-center gap-2.5 font-bold text-xs uppercase tracking-wider transition-all duration-300",
+                            "h-7 px-3 rounded-lg flex items-center gap-1.5 font-semibold text-[10px] uppercase tracking-wide transition-all duration-200",
                             assessment.want_to_learn
                                 ? "bg-blue-50 text-blue-600 hover:bg-blue-100"
-                                : "bg-[#F8FAFC] text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#0F172A]"
+                                : "bg-gray-50 text-gray-500 hover:bg-gray-100 hover:text-gray-900"
                         )}
                     >
-                        <BookOpen className={cn("w-4 h-4", assessment.want_to_learn ? "fill-blue-600" : "text-[#94A3B8]")} />
+                        <BookOpen className={cn("w-3 h-3", assessment.want_to_learn ? "fill-blue-600" : "text-gray-400")} />
                         Want to learn
                     </Button>
 
@@ -107,13 +107,13 @@ export function SkillRow({ skill, userId, initialAssessment }: SkillRowProps) {
                         size="sm"
                         onClick={() => toggleHasCert(!assessment.has_cert)}
                         className={cn(
-                            "h-10 px-4 rounded-xl flex items-center gap-2.5 font-bold text-xs uppercase tracking-wider transition-all duration-300",
+                            "h-7 px-3 rounded-lg flex items-center gap-1.5 font-semibold text-[10px] uppercase tracking-wide transition-all duration-200",
                             assessment.has_cert
                                 ? "bg-teal-50 text-teal-600 hover:bg-teal-100"
-                                : "bg-[#F8FAFC] text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#0F172A]"
+                                : "bg-gray-50 text-gray-500 hover:bg-gray-100 hover:text-gray-900"
                         )}
                     >
-                        <Award className={cn("w-4 h-4", assessment.has_cert ? "fill-teal-600" : "text-[#94A3B8]")} />
+                        <Award className={cn("w-3 h-3", assessment.has_cert ? "fill-teal-600" : "text-gray-400")} />
                         Certified
                     </Button>
                 </div>

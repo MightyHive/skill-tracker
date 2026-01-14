@@ -1,17 +1,30 @@
 import { NextResponse } from "next/server";
 import { createClient, getUserSession } from "@/lib/supabase-server";
+import { getManagerDownline } from "@/lib/hierarchy";
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
-    const team = searchParams.get('team');
+    const viewAsManager = searchParams.get('viewAsManager') === 'true';
 
     const supabase = await createClient();
     const session = await getUserSession();
     if (!session) {
         return new NextResponse("Unauthorized", { status: 401 });
     }
+
+    const isAdmin = session.user.role === "admin";
+    const isManager = session.user.role === "manager";
+
+    // Determine which users to show based on role and view mode
+    let allowedUserIds: string[] | null = null;
+
+    if ((isAdmin && viewAsManager) || isManager) {
+        // Get manager's downline (all reports, N-levels deep)
+        allowedUserIds = await getManagerDownline(session.user.id);
+    }
+    // If admin not in manager view, allowedUserIds stays null (see all users)
 
     // 1. Fetch Skill Catalog
     const { data: catalog, error: catalogError } = await supabase
@@ -20,11 +33,13 @@ export async function GET(request: Request) {
 
     if (catalogError) return new NextResponse(catalogError.message, { status: 500 });
 
-    // 2. Fetch User Profiles (filtered by team if provided)
+    // 2. Fetch User Profiles (filtered by hierarchy if applicable)
     let profileQuery = supabase.from("user_profiles").select("id, email, name, image, team");
-    if (team && team !== "all") {
-        profileQuery = profileQuery.eq("team", team);
+
+    if (allowedUserIds !== null) {
+        profileQuery = profileQuery.in("id", allowedUserIds);
     }
+
     const { data: profiles, error: profileError } = await profileQuery;
 
     if (profileError) return new NextResponse(profileError.message, { status: 500 });

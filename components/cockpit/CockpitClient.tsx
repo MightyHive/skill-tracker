@@ -6,9 +6,6 @@ import {
     X, TrendingUp, CheckCircle2, Loader2
 } from "lucide-react";
 import {
-    Select, SelectContent, SelectItem, SelectTrigger, SelectValue
-} from "@/components/ui/select";
-import {
     Accordion, AccordionContent, AccordionItem, AccordionTrigger
 } from "@/components/ui/accordion";
 import { Progress } from "@/components/ui/progress";
@@ -16,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { apiCall } from "@/lib/supabase";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { useViewMode } from "@/contexts/ViewModeContext";
 
 interface CockpitClientProps {
     user: {
@@ -26,26 +24,17 @@ interface CockpitClientProps {
 
 export function CockpitClient({ user }: CockpitClientProps) {
     const [loading, setLoading] = useState(true);
-    const [teams, setTeams] = useState<string[]>([]);
-    const [selectedTeam, setSelectedTeam] = useState("all");
     const [cockpitData, setCockpitData] = useState<any[]>([]);
-
-    useEffect(() => {
-        loadTeams();
-    }, []);
+    const { viewMode } = useViewMode();
 
     useEffect(() => {
         loadCockpitData();
-    }, [selectedTeam]);
-
-    const loadTeams = async () => {
-        const result = await apiCall("/api/cockpit/teams");
-        if (result) setTeams(result);
-    };
+    }, [viewMode]); // Reload when viewMode changes
 
     const loadCockpitData = async () => {
         setLoading(true);
-        const result = await apiCall(`/api/cockpit/data?team=${selectedTeam}`);
+        const viewAsManager = user.role === "admin" && viewMode === "manager";
+        const result = await apiCall(`/api/cockpit/data?viewAsManager=${viewAsManager}`);
         if (result) setCockpitData(result);
         setLoading(false);
     };
@@ -80,21 +69,15 @@ export function CockpitClient({ user }: CockpitClientProps) {
                     <p className="text-lg text-[#64748B] font-medium leading-relaxed">Monitor team skill progress and completion rates</p>
                 </div>
 
-                <div className="flex items-center gap-4 bg-white p-2 rounded-2xl border border-gray-100 shadow-sm">
-                    <div className="w-10 h-10 bg-gray-50 rounded-xl flex items-center justify-center text-gray-500">
-                        <Users className="w-5 h-5" />
+                {/* Completion Percentage Scorecard */}
+                <div className="flex items-center gap-4 bg-gradient-to-br from-blue-500 to-blue-600 p-6 rounded-2xl shadow-lg min-w-[240px]">
+                    <div className="w-14 h-14 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur-sm">
+                        <Gauge className="w-7 h-7 text-white" />
                     </div>
-                    <Select value={selectedTeam} onValueChange={setSelectedTeam}>
-                        <SelectTrigger className="w-[240px] h-12 border-none focus:ring-0 text-base font-bold text-[#0F172A]">
-                            <SelectValue placeholder="All Teams" />
-                        </SelectTrigger>
-                        <SelectContent className="rounded-2xl border-gray-100 shadow-xl">
-                            <SelectItem value="all" className="py-3 font-medium">All Teams</SelectItem>
-                            {teams.map(t => (
-                                <SelectItem key={t} value={t} className="py-3 font-medium">{t}</SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
+                    <div>
+                        <p className="text-white/80 text-xs font-bold uppercase tracking-wider">Overall Completion</p>
+                        <p className="text-4xl font-black text-white leading-none mt-1">{stats.avg}%</p>
+                    </div>
                 </div>
             </div>
 

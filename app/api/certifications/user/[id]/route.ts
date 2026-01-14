@@ -34,34 +34,20 @@ export async function POST(
     request: Request,
     { params }: { params: { id: string } }
 ) {
-    const supabase = await createClient();
-    const session = await getUserSession();
-    if (!session) {
-        return new NextResponse("Unauthorized", { status: 401 });
-    }
+    try {
+        const supabase = await createClient();
+        const session = await getUserSession();
+        if (!session) {
+            return new NextResponse("Unauthorized", { status: 401 });
+        }
 
-    if (session.user.id !== params.id) {
-        return new NextResponse("Forbidden", { status: 403 });
-    }
+        if (session.user.id !== params.id) {
+            return new NextResponse("Forbidden", { status: 403 });
+        }
 
-    const body = await request.json();
-    const {
-        id,
-        skill_id,
-        certification_name,
-        issuing_organization,
-        issue_date,
-        expiry_date,
-        credential_id,
-        verification_url,
-        file_url
-    } = body;
-
-    const { data, error } = await supabase
-        .from("user_certifications")
-        .upsert({
-            id: id || undefined, // Allow partial updates if ID exists
-            user_id: params.id,
+        const body = await request.json();
+        const {
+            id,
             skill_id,
             certification_name,
             issuing_organization,
@@ -69,29 +55,65 @@ export async function POST(
             expiry_date,
             credential_id,
             verification_url,
-            file_url,
+            file_url
+        } = body;
+
+        const certData = {
+            ...(id && { id }), // Only include ID if it exists
+            user_id: params.id,
+            skill_id: skill_id || null,
+            certification_name,
+            issuing_organization: issuing_organization || null,
+            issue_date: issue_date || null,
+            expiry_date: expiry_date || null,
+            credential_id: credential_id || null,
+            verification_url: verification_url || null,
+            file_url: file_url || null,
             updated_at: new Date().toISOString(),
-        })
-        .select()
-        .single();
+        };
 
-    if (error) {
-        return new NextResponse(error.message, { status: 500 });
-    }
+        const { data, error } = await supabase
+            .from("user_certifications")
+            .upsert(certData)
+            .select()
+            .single();
 
-    // Sync with user_skills if skill_id is provided
-    if (skill_id) {
-        await supabase
-            .from("user_skills")
-            .upsert({
-                user_id: params.id,
-                skill_id,
-                has_cert: true,
-                updated_at: new Date().toISOString(),
-            }, {
-                onConflict: "user_id,skill_id"
+        if (error) {
+            return new NextResponse(JSON.stringify({
+                error: 'Database error',
+                message: error.message,
+                code: error.code,
+                details: error.details,
+                hint: error.hint
+            }), {
+                status: 500,
+                headers: { 'Content-Type': 'application/json' }
             });
-    }
+        }
 
-    return NextResponse.json(data);
+        // Sync with user_skills if skill_id is provided
+        if (skill_id) {
+            await supabase
+                .from("user_skills")
+                .upsert({
+                    user_id: params.id,
+                    skill_id,
+                    has_cert: true,
+                    updated_at: new Date().toISOString(),
+                }, {
+                    onConflict: "user_id,skill_id"
+                });
+        }
+
+        return NextResponse.json(data);
+    } catch (error: any) {
+        return new NextResponse(JSON.stringify({
+            error: 'Server error',
+            message: error.message,
+            stack: error.stack
+        }), {
+            status: 500,
+            headers: { 'Content-Type': 'application/json' }
+        });
+    }
 }

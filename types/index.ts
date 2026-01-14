@@ -20,10 +20,14 @@ export interface UserProfile {
     department?: string;
     country?: string;
     region?: string;
+    manager_id?: string;
+    manager?: UserProfile; // For populated queries
     profile_completeness: number;
     created_at?: string;
     updated_at?: string;
 }
+
+export type ViewMode = "admin" | "manager";
 
 export interface UserSession {
     user: User;

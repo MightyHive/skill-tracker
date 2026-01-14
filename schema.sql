@@ -13,12 +13,33 @@ CREATE TABLE IF NOT EXISTS user_profiles (
   department TEXT,
   country TEXT,
   region TEXT,
+  manager_id TEXT REFERENCES user_profiles(id),
   profile_completeness INTEGER DEFAULT 0,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
 CREATE INDEX IF NOT EXISTS idx_user_profiles_email ON user_profiles(email);
+CREATE INDEX IF NOT EXISTS idx_user_profiles_manager ON user_profiles(manager_id);
+
+-- Recursive function to get all reports (N-levels deep) for a given manager
+CREATE OR REPLACE FUNCTION get_all_reports(manager_user_id TEXT)
+RETURNS TABLE (user_id TEXT, level INTEGER) AS $$
+  WITH RECURSIVE reports AS (
+    -- Base case: direct reports
+    SELECT id as user_id, 1 as level
+    FROM user_profiles
+    WHERE manager_id = manager_user_id
+    
+    UNION ALL
+    
+    -- Recursive case: reports of reports
+    SELECT up.id, r.level + 1
+    FROM user_profiles up
+    INNER JOIN reports r ON up.manager_id = r.user_id
+  )
+  SELECT * FROM reports;
+$$ LANGUAGE SQL STABLE;
 
 -- 2. Skill Catalog Table (Features available skills)
 CREATE TABLE IF NOT EXISTS skill_catalog (
@@ -80,16 +101,22 @@ ALTER TABLE user_certifications ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "Profiles readable by self or admins" ON user_profiles;
 CREATE POLICY "Profiles readable by self or admins" ON user_profiles
 FOR SELECT USING (
-  id = auth.uid() OR EXISTS (
-    SELECT 1 FROM user_profiles up WHERE up.id = auth.uid() AND up.role IN ('admin','manager')
+  id = auth.uid() 
+  OR EXISTS (
+    SELECT 1 FROM user_profiles up WHERE up.id = auth.uid() AND up.role = 'admin'
+  )
+  OR EXISTS (
+    -- Managers can see their downline
+    SELECT 1 FROM get_all_reports(auth.uid()::TEXT) r WHERE r.user_id = user_profiles.id
   )
 );
 
 DROP POLICY IF EXISTS "Profiles updatable by self or admins" ON user_profiles;
 CREATE POLICY "Profiles updatable by self or admins" ON user_profiles
 FOR UPDATE USING (
-  id = auth.uid() OR EXISTS (
-    SELECT 1 FROM user_profiles up WHERE up.id = auth.uid() AND up.role IN ('admin','manager')
+  id = auth.uid() 
+  OR EXISTS (
+    SELECT 1 FROM user_profiles up WHERE up.id = auth.uid() AND up.role = 'admin'
   )
 );
 
@@ -114,8 +141,13 @@ FOR ALL USING (
 DROP POLICY IF EXISTS "User skills readable by owner or admins" ON user_skills;
 CREATE POLICY "User skills readable by owner or admins" ON user_skills
 FOR SELECT USING (
-  user_id = auth.uid() OR EXISTS (
-    SELECT 1 FROM user_profiles up WHERE up.id = auth.uid() AND up.role IN ('admin','manager')
+  user_id = auth.uid() 
+  OR EXISTS (
+    SELECT 1 FROM user_profiles up WHERE up.id = auth.uid() AND up.role = 'admin'
+  )
+  OR EXISTS (
+    -- Managers can see skills of their downline
+    SELECT 1 FROM get_all_reports(auth.uid()::TEXT) r WHERE r.user_id = user_skills.user_id
   )
 );
 

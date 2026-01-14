@@ -355,35 +355,21 @@ export function FindPeopleClient({ user }: FindPeopleClientProps) {
                 <p className="text-[#64748B] text-lg font-medium">Discover and connect with experts across the global network.</p>
             </div>
 
-            {/* Top Stats Cards */}
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-                {[
-                    { label: "Talents Found", value: stats.total, icon: <Users className="w-5 h-5 text-blue-500" /> },
-                    { label: "Certified", value: stats.certified, icon: <Award className="w-5 h-5 text-orange-400" /> },
-                    { label: "NAMER", value: stats.regions["NAMER"], icon: <Building2 className="w-5 h-5 text-indigo-500" />, key: "NAMER" },
-                    { label: "EMEA", value: stats.regions["EMEA"], icon: <Landmark className="w-5 h-5 text-emerald-500" />, key: "EMEA" },
-                    { label: "LATAM", value: stats.regions["LATAM"], icon: <Palmtree className="w-5 h-5 text-rose-500" />, key: "LATAM" },
-                    { label: "APAC", value: stats.regions["APAC"], icon: <Compass className="w-5 h-5 text-amber-500" />, key: "APAC" },
-                ].map((stat, idx) => {
-                    const isSelected = stat.key && selectedRegions.includes(stat.key);
-                    const isRegion = !!stat.key;
-
-                    return (
+            {/* Top Stats Cards - Reorganized into Two Sections */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                {/* Left: Talents Found & Certified - Match Skill Criteria Width */}
+                <div className="lg:col-span-4 grid grid-cols-2 gap-4">
+                    {[
+                        { label: "Talents Found", value: stats.total, icon: <Users className="w-5 h-5 text-blue-500" /> },
+                        { label: "Certified", value: stats.certified, icon: <Award className="w-5 h-5 text-orange-400" /> },
+                    ].map((stat, idx) => (
                         <Card
                             key={idx}
-                            className={cn(
-                                "border-none shadow-sm rounded-2xl overflow-hidden cursor-pointer transition-all duration-300",
-                                isSelected ? "ring-2 ring-blue-600 bg-blue-50/50" : "bg-white hover:bg-slate-50",
-                                !isRegion && "cursor-default hover:bg-white"
-                            )}
-                            onClick={() => stat.key && toggleRegion(stat.key)}
+                            className="border-none shadow-sm rounded-2xl overflow-hidden bg-white hover:bg-slate-50 cursor-default"
                         >
                             <CardContent className="p-4 py-6">
                                 <div className="flex items-center gap-4">
-                                    <div className={cn(
-                                        "p-2.5 rounded-xl shrink-0 transition-colors",
-                                        isSelected ? "bg-blue-600/10" : "bg-slate-50"
-                                    )}>
+                                    <div className="p-2.5 rounded-xl shrink-0 bg-slate-50">
                                         {stat.icon}
                                     </div>
                                     <div className="min-w-0">
@@ -393,8 +379,46 @@ export function FindPeopleClient({ user }: FindPeopleClientProps) {
                                 </div>
                             </CardContent>
                         </Card>
-                    );
-                })}
+                    ))}
+                </div>
+
+                {/* Right: Regional Scorecards - Match Talent Directory Width */}
+                <div className="lg:col-span-8 grid grid-cols-2 md:grid-cols-4 gap-4">
+                    {[
+                        { label: "NAMER", value: stats.regions["NAMER"], icon: <Building2 className="w-5 h-5 text-indigo-500" />, key: "NAMER" },
+                        { label: "EMEA", value: stats.regions["EMEA"], icon: <Landmark className="w-5 h-5 text-emerald-500" />, key: "EMEA" },
+                        { label: "LATAM", value: stats.regions["LATAM"], icon: <Palmtree className="w-5 h-5 text-rose-500" />, key: "LATAM" },
+                        { label: "APAC", value: stats.regions["APAC"], icon: <Compass className="w-5 h-5 text-amber-500" />, key: "APAC" },
+                    ].map((stat, idx) => {
+                        const isSelected = stat.key && selectedRegions.includes(stat.key);
+
+                        return (
+                            <Card
+                                key={idx}
+                                className={cn(
+                                    "border-none shadow-sm rounded-2xl overflow-hidden cursor-pointer transition-all duration-300",
+                                    isSelected ? "ring-2 ring-blue-600 bg-blue-50/50" : "bg-white hover:bg-slate-50"
+                                )}
+                                onClick={() => stat.key && toggleRegion(stat.key)}
+                            >
+                                <CardContent className="p-4 py-6">
+                                    <div className="flex items-center gap-4">
+                                        <div className={cn(
+                                            "p-2.5 rounded-xl shrink-0 transition-colors",
+                                            isSelected ? "bg-blue-600/10" : "bg-slate-50"
+                                        )}>
+                                            {stat.icon}
+                                        </div>
+                                        <div className="min-w-0">
+                                            <h3 className="text-xl font-black text-[#0F172A] leading-tight">{stat.value}</h3>
+                                            <p className="text-[10px] font-bold text-[#94A3B8] uppercase tracking-wider truncate">{stat.label}</p>
+                                        </div>
+                                    </div>
+                                </CardContent>
+                            </Card>
+                        );
+                    })}
+                </div>
             </div>
 
             {/* Main Layout: Sidebar (Wider) + Directory */}

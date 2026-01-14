@@ -5,9 +5,10 @@ import { usePathname, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import {
     User, Award, BarChart3, Settings, LogOut,
-    UserCircle2, Shield, Users, Gauge
+    UserCircle2, Shield, Users, Gauge, ToggleLeft, ToggleRight
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useViewMode } from "@/contexts/ViewModeContext";
 
 type DashboardNavProps = {
     user: {
@@ -20,33 +21,39 @@ type DashboardNavProps = {
 export function DashboardNav({ user }: DashboardNavProps) {
     const pathname = usePathname();
     const router = useRouter();
+    const { viewMode, toggleViewMode } = useViewMode();
+
+    const isAdmin = user.role === "admin";
+    const isManagerView = isAdmin && viewMode === "manager";
+    const isManagerOrAdmin = ["manager", "admin"].includes(user.role);
 
     const navigation = [
         { id: "/profile", label: "Profile", icon: User },
         { id: "/skills", label: "Skills", icon: Award },
         { id: "/certifications", label: "Certifications", icon: Shield },
-        ...(["manager", "admin"].includes(user.role)
+        ...(isManagerOrAdmin
             ? [
                 { id: "/analytics", label: "Analytics", icon: BarChart3 },
                 { id: "/cockpit", label: "Cockpit", icon: Gauge }
             ]
-            : []
-        ),
+            : []),
         { id: "/find-people", label: "Find People", icon: Users },
-        ...(user.role === "admin"
+        // Only show admin-only pages when in admin view mode
+        ...(isAdmin && !isManagerView
             ? [
                 { id: "/users", label: "Users", icon: Users },
-                { id: "/admin", label: "Admin", icon: Settings }
+                { id: "/admin", label: "Skill Management", icon: Settings }
             ]
-            : []
-        ),
+            : []),
     ];
 
     const handleSignOut = async () => {
         await supabase.auth.signOut();
-        router.push("/login"); // Client-side redirect
+        router.push("/login");
         router.refresh();
     };
+
+
 
     return (
         <>
@@ -58,11 +65,42 @@ export function DashboardNav({ user }: DashboardNavProps) {
                             <div className="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center">
                                 <UserCircle2 className="w-6 h-6 text-white" />
                             </div>
-                            <div>
-                                <h1 className="text-xl font-bold text-gray-900">Skills Tracker</h1>
-                                <p className="text-xs text-gray-500">
-                                    {user.name} • {user.role.replace("_", " ")}
-                                </p>
+                            <div className="flex items-center gap-3">
+                                <div>
+                                    <h1 className="text-xl font-bold text-gray-900">Skills Tracker</h1>
+                                    <p className="text-xs text-gray-500">
+                                        {user.name} • {user.role.replace("_", " ")}
+                                    </p>
+                                </div>
+
+                                {/* Admin/Manager Toggle */}
+                                {isAdmin && (
+                                    <div className="flex items-center gap-2 ml-4 px-3 py-1.5 bg-gray-50 rounded-lg border border-gray-200">
+                                        <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            onClick={toggleViewMode}
+                                            className="h-7 px-2 text-xs font-medium"
+                                        >
+                                            {viewMode === "admin" ? (
+                                                <>
+                                                    <Shield className="w-3.5 h-3.5 mr-1.5" />
+                                                    Admin View
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <Users className="w-3.5 h-3.5 mr-1.5" />
+                                                    Manager View
+                                                </>
+                                            )}
+                                        </Button>
+                                        {viewMode === "admin" ? (
+                                            <ToggleRight className="w-5 h-5 text-blue-600" />
+                                        ) : (
+                                            <ToggleLeft className="w-5 h-5 text-gray-400" />
+                                        )}
+                                    </div>
+                                )}
                             </div>
                         </div>
 

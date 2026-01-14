@@ -7,7 +7,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
-    Search, Filter, RefreshCcw, UserPlus, MoreVertical,
+    Search, Filter, RefreshCcw, UserPlus, Trash2,
     Shield, UserCheck, Users as UsersIcon, Mail, Building2,
     Crown, UserCog, Loader2, ArrowUpDown
 } from "lucide-react";
@@ -56,9 +56,11 @@ export function UsersClient({ currentUser }: UsersClientProps) {
     const [users, setUsers] = useState<Profile[]>([]);
     const [loading, setLoading] = useState(true);
     const [searchQuery, setSearchQuery] = useState("");
-    const [teamFilter, setTeamFilter] = useState("all");
     const [roleFilter, setRoleFilter] = useState("all");
     const [updatingIds, setUpdatingIds] = useState<Set<string>>(new Set());
+    const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+    const [newUserEmail, setNewUserEmail] = useState("");
+    const [creatingUser, setCreatingUser] = useState(false);
 
     const fetchUsers = async () => {
         setLoading(true);
@@ -79,10 +81,7 @@ export function UsersClient({ currentUser }: UsersClientProps) {
         fetchUsers();
     }, []);
 
-    const teams = useMemo(() => {
-        const uniqueTeams = Array.from(new Set(users.map(u => u.team).filter(Boolean)));
-        return ["all", ...uniqueTeams as string[]];
-    }, [users]);
+
 
     const stats = useMemo(() => {
         return {
@@ -98,11 +97,10 @@ export function UsersClient({ currentUser }: UsersClientProps) {
             const matchesSearch =
                 user.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
                 user.email.toLowerCase().includes(searchQuery.toLowerCase());
-            const matchesTeam = teamFilter === "all" || user.team === teamFilter;
             const matchesRole = roleFilter === "all" || user.role === roleFilter;
-            return matchesSearch && matchesTeam && matchesRole;
+            return matchesSearch && matchesRole;
         });
-    }, [users, searchQuery, teamFilter, roleFilter]);
+    }, [users, searchQuery, roleFilter]);
 
     const updateUser = async (userId: string, updates: Partial<Profile>) => {
         setUpdatingIds(prev => new Set(prev).add(userId));
@@ -130,16 +128,79 @@ export function UsersClient({ currentUser }: UsersClientProps) {
         }
     };
 
-    const handleRoleToggle = (userId: string, currentRole: string, targetRole: "admin" | "manager") => {
-        let nextRole: "admin" | "manager" | "user" = currentRole as any;
+    const handleRoleToggle = (userId: string, isManager: boolean, isAdmin: boolean, toggleType: "manager" | "admin") => {
+        let nextRole: "admin" | "manager" | "user" = "user";
 
-        if (targetRole === "admin") {
-            nextRole = currentRole === "admin" ? "user" : "admin";
-        } else if (targetRole === "manager") {
-            nextRole = currentRole === "manager" ? "user" : "manager";
+        if (toggleType === "manager") {
+            // Toggle manager
+            const newIsManager = !isManager;
+            if (newIsManager && isAdmin) nextRole = "admin"; // Keep admin if both
+            else if (newIsManager) nextRole = "manager";
+            else if (isAdmin) nextRole = "admin"; // Keep admin
+            else nextRole = "user";
+        } else {
+            // Toggle admin
+            const newIsAdmin = !isAdmin;
+            if (newIsAdmin) nextRole = "admin"; // Admin takes precedence
+            else if (isManager) nextRole = "manager";
+            else nextRole = "user";
         }
 
         updateUser(userId, { role: nextRole });
+    };
+
+    const deleteUser = async (userId: string, userName: string) => {
+        if (!confirm(`Are you sure you want to delete user "${userName}"? This action cannot be undone.`)) return;
+
+        setUpdatingIds(prev => new Set(prev).add(userId));
+        try {
+            const response = await fetch(`/api/admin/users/${userId}`, {
+                method: "DELETE",
+            });
+
+            if (!response.ok) throw new Error("Delete failed");
+
+            setUsers(prev => prev.filter(u => u.id !== userId));
+            toast.success("User deleted successfully");
+        } catch (error) {
+            toast.error("Failed to delete user");
+            console.error(error);
+        } finally {
+            setUpdatingIds(prev => {
+                const next = new Set(prev);
+                next.delete(userId);
+                return next;
+            });
+        }
+    };
+
+    const createUser = async () => {
+        if (!newUserEmail.trim()) {
+            toast.error("Please enter an email address");
+            return;
+        }
+
+        setCreatingUser(true);
+        try {
+            const response = await fetch("/api/admin/users", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ email: newUserEmail.trim() }),
+            });
+
+            if (!response.ok) throw new Error("Failed to create user");
+
+            const newUser = await response.json();
+            setUsers(prev => [...prev, newUser]);
+            toast.success("User invitation sent");
+            setIsCreateDialogOpen(false);
+            setNewUserEmail("");
+        } catch (error) {
+            toast.error("Failed to create user");
+            console.error(error);
+        } finally {
+            setCreatingUser(false);
+        }
     };
 
     return (
@@ -147,8 +208,15 @@ export function UsersClient({ currentUser }: UsersClientProps) {
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
                     <h1 className="text-3xl font-bold text-gray-900 tracking-tight">User Management</h1>
-                    <p className="text-gray-500 mt-1 text-lg">Manage user roles, teams, and permissions</p>
+                    <p className="text-gray-500 mt-1 text-lg">Manage user roles and permissions</p>
                 </div>
+                <Button
+                    onClick={() => setIsCreateDialogOpen(true)}
+                    className="bg-blue-600 hover:bg-blue-700 h-11 px-6"
+                >
+                    <UserPlus className="w-4 h-4 mr-2" />
+                    Create User
+                </Button>
             </div>
 
             {/* Quick Stats */}
@@ -224,29 +292,18 @@ export function UsersClient({ currentUser }: UsersClientProps) {
                             <div className="flex flex-wrap items-center gap-4">
                                 <div className="flex items-center gap-2">
                                     <Filter className="w-4 h-4 text-gray-400" />
-                                    <Select value={teamFilter} onValueChange={setTeamFilter}>
+                                    <Select value={roleFilter} onValueChange={setRoleFilter}>
                                         <SelectTrigger className="w-[180px] h-10 rounded-lg">
-                                            <SelectValue placeholder="All Teams" />
+                                            <SelectValue placeholder="All Roles" />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            <SelectItem value="all">All Teams</SelectItem>
-                                            {teams.filter(t => t !== "all").map(team => (
-                                                <SelectItem key={team} value={team}>{team}</SelectItem>
-                                            ))}
+                                            <SelectItem value="all">All Roles</SelectItem>
+                                            <SelectItem value="user">User</SelectItem>
+                                            <SelectItem value="manager">Manager</SelectItem>
+                                            <SelectItem value="admin">Admin</SelectItem>
                                         </SelectContent>
                                     </Select>
                                 </div>
-                                <Select value={roleFilter} onValueChange={setRoleFilter}>
-                                    <SelectTrigger className="w-[180px] h-10 rounded-lg">
-                                        <SelectValue placeholder="All Roles" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="all">All Roles</SelectItem>
-                                        <SelectItem value="user">User</SelectItem>
-                                        <SelectItem value="manager">Manager</SelectItem>
-                                        <SelectItem value="admin">Admin</SelectItem>
-                                    </SelectContent>
-                                </Select>
                             </div>
                             <div className="flex items-center gap-3">
                                 <span className="text-sm font-medium text-gray-500">
@@ -275,24 +332,24 @@ export function UsersClient({ currentUser }: UsersClientProps) {
                         <thead>
                             <tr className="bg-gray-50/50 border-b border-gray-100">
                                 <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">User</th>
-                                <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Team</th>
                                 <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider text-center">Manager</th>
                                 <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider text-center">Admin</th>
                                 <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Profile</th>
+                                <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider text-center">Actions</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-gray-50">
                             {loading ? (
                                 Array.from({ length: 5 }).map((_, i) => (
                                     <tr key={i} className="animate-pulse">
-                                        <td className="px-6 py-6" colSpan={5}>
+                                        <td className="px-6 py-6" colSpan={6}>
                                             <div className="h-4 bg-gray-100 rounded w-3/4"></div>
                                         </td>
                                     </tr>
                                 ))
                             ) : filteredUsers.length === 0 ? (
                                 <tr>
-                                    <td colSpan={5} className="px-6 py-12 text-center text-gray-500">
+                                    <td colSpan={6} className="px-6 py-12 text-center text-gray-500">
                                         No users found matching your search.
                                     </td>
                                 </tr>
@@ -320,34 +377,12 @@ export function UsersClient({ currentUser }: UsersClientProps) {
                                             </div>
                                         </td>
                                         <td className="px-6 py-5">
-                                            <Select
-                                                defaultValue={user.team || "None"}
-                                                onValueChange={(val) => updateUser(user.id, { team: val })}
-                                                disabled={updatingIds.has(user.id)}
-                                            >
-                                                <SelectTrigger className="w-[180px] bg-transparent border-gray-100 group-hover:border-gray-200 transition-colors h-9">
-                                                    <SelectValue />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                    <SelectItem value="None">No Team</SelectItem>
-                                                    {teams.filter(t => t !== "all").map(t => (
-                                                        <SelectItem key={t} value={t}>{t}</SelectItem>
-                                                    ))}
-                                                    <SelectItem value="Engineering">Engineering</SelectItem>
-                                                    <SelectItem value="Sales">Sales</SelectItem>
-                                                    <SelectItem value="Marketing">Marketing</SelectItem>
-                                                    <SelectItem value="Data Science">Data Science</SelectItem>
-                                                    <SelectItem value="Management">Management</SelectItem>
-                                                </SelectContent>
-                                            </Select>
-                                        </td>
-                                        <td className="px-6 py-5">
                                             <div className="flex justify-center">
                                                 <Switch
-                                                    checked={user.role === "manager"}
-                                                    onCheckedChange={() => handleRoleToggle(user.id, user.role, "manager")}
+                                                    checked={user.role === "manager" || user.role === "admin"}
+                                                    onCheckedChange={() => handleRoleToggle(user.id, user.role === "manager" || user.role === "admin", user.role === "admin", "manager")}
                                                     disabled={updatingIds.has(user.id)}
-                                                    className="data-[state=checked]:bg-blue-600 data-[state=unchecked]:bg-gray-200"
+                                                    className="data-[state=checked]:bg-indigo-600 data-[state=unchecked]:bg-gray-200"
                                                 />
                                             </div>
                                         </td>
@@ -355,7 +390,7 @@ export function UsersClient({ currentUser }: UsersClientProps) {
                                             <div className="flex justify-center">
                                                 <Switch
                                                     checked={user.role === "admin"}
-                                                    onCheckedChange={() => handleRoleToggle(user.id, user.role, "admin")}
+                                                    onCheckedChange={() => handleRoleToggle(user.id, user.role === "manager" || user.role === "admin", user.role === "admin", "admin")}
                                                     disabled={updatingIds.has(user.id) || user.id === currentUser.id}
                                                     className="data-[state=checked]:bg-red-600 data-[state=unchecked]:bg-gray-200"
                                                 />
@@ -367,6 +402,20 @@ export function UsersClient({ currentUser }: UsersClientProps) {
                                                 <span className="text-xs font-bold text-gray-500 whitespace-nowrap">{user.profile_completeness}%</span>
                                             </div>
                                         </td>
+                                        <td className="px-6 py-5">
+                                            <div className="flex justify-center">
+                                                <Button
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    onClick={() => deleteUser(user.id, user.name)}
+                                                    disabled={updatingIds.has(user.id) || user.id === currentUser.id}
+                                                    className="text-red-600 hover:text-red-700 hover:bg-red-50 h-9 px-3"
+                                                    title="Delete user"
+                                                >
+                                                    <Trash2 className="w-4 h-4" />
+                                                </Button>
+                                            </div>
+                                        </td>
                                     </tr>
                                 ))
                             )}
@@ -374,6 +423,55 @@ export function UsersClient({ currentUser }: UsersClientProps) {
                     </table>
                 </div>
             </Card>
+
+            {/* Create User Dialog */}
+            {isCreateDialogOpen && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+                    <div className="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-md">
+                        <h2 className="text-2xl font-bold text-gray-900 mb-2">Create New User</h2>
+                        <p className="text-gray-500 mb-6">Enter the email address to invite a new user</p>
+                        <div className="space-y-4">
+                            <div>
+                                <label className="text-sm font-medium text-gray-700 mb-2 block">Email Address</label>
+                                <Input
+                                    type="email"
+                                    placeholder="user@example.com"
+                                    value={newUserEmail}
+                                    onChange={(e) => setNewUserEmail(e.target.value)}
+                                    onKeyDown={(e) => e.key === "Enter" && createUser()}
+                                    className="h-11"
+                                />
+                            </div>
+                            <div className="flex justify-end gap-3 pt-4">
+                                <Button
+                                    variant="outline"
+                                    onClick={() => {
+                                        setIsCreateDialogOpen(false);
+                                        setNewUserEmail("");
+                                    }}
+                                    disabled={creatingUser}
+                                >
+                                    Cancel
+                                </Button>
+                                <Button
+                                    onClick={createUser}
+                                    disabled={creatingUser}
+                                    className="bg-blue-600 hover:bg-blue-700"
+                                >
+                                    {creatingUser ? (
+                                        <>
+                                            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                                            Creating...
+                                        </>
+                                    ) : (
+                                        "Create User"
+                                    )}
+                                </Button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

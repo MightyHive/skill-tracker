@@ -40,3 +40,31 @@ export async function PATCH(
         return new NextResponse(message, { status });
     }
 }
+
+export async function DELETE(
+    request: Request,
+    { params }: { params: { id: string } }
+) {
+    const supabase = await createClient();
+    const session = await getUserSession();
+
+    if (!session || session.user.role !== "admin") {
+        return new NextResponse("Unauthorized", { status: 401 });
+    }
+
+    try {
+        const { error } = await supabase
+            .from("user_profiles")
+            .delete()
+            .eq("id", params.id);
+
+        if (error) {
+            throw error;
+        }
+
+        return new NextResponse(null, { status: 204 });
+    } catch (error) {
+        const { message, status } = handleApiError(error);
+        return new NextResponse(message, { status });
+    }
+}
