@@ -16,16 +16,18 @@ type DashboardNavProps = {
         email: string;
         role: string;
     };
+    isImpersonating?: boolean;
 };
 
-export function DashboardNav({ user }: DashboardNavProps) {
+export function DashboardNav({ user, isImpersonating }: DashboardNavProps) {
     const pathname = usePathname();
     const router = useRouter();
     const { viewMode, toggleViewMode } = useViewMode();
 
-    const isAdmin = user.role === "admin";
+    const userRole = user.role?.toLowerCase();
+    const isAdmin = userRole === "admin";
     const isManagerView = isAdmin && viewMode === "manager";
-    const isManagerOrAdmin = ["manager", "admin"].includes(user.role);
+    const isManagerOrAdmin = ["manager", "admin"].includes(userRole) || isImpersonating;
 
     const navigation = [
         { id: "/profile", label: "Profile", icon: UserCircle2 },

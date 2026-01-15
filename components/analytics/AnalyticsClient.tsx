@@ -94,7 +94,14 @@ export function AnalyticsClient({ user }: AnalyticsClientProps) {
     }
 
     const allCounts = data?.skillMatrix?.flatMap((cat: any) =>
-        cat.skills.flatMap((s: any) => [s.expert_count, s.advanced_count, s.want_to_learn_count, s.certified_count])
+        cat.skills.flatMap((s: any) => [
+            s.expert_count,
+            s.advanced_count,
+            s.intermediate_count,
+            s.beginner_count,
+            s.want_to_learn_count,
+            s.certified_count
+        ])
     ) || [];
     const maxCount = Math.max(...allCounts, 1);
 
@@ -239,9 +246,11 @@ export function AnalyticsClient({ user }: AnalyticsClientProps) {
                                                 <thead>
                                                     <tr className="border-b border-gray-200 bg-white">
                                                         <th className="text-left p-3 text-xs font-semibold text-gray-600 uppercase">Skill</th>
-                                                        <th className="text-center p-3 text-xs font-semibold text-gray-600 uppercase">Expert</th>
-                                                        <th className="text-center p-3 text-xs font-semibold text-gray-600 uppercase">Advanced</th>
                                                         <th className="text-center p-3 text-xs font-semibold text-gray-600 uppercase">Want to Learn</th>
+                                                        <th className="text-center p-3 text-xs font-semibold text-gray-600 uppercase">Beginner</th>
+                                                        <th className="text-center p-3 text-xs font-semibold text-gray-600 uppercase">Intermediate</th>
+                                                        <th className="text-center p-3 text-xs font-semibold text-gray-600 uppercase">Advanced</th>
+                                                        <th className="text-center p-3 text-xs font-semibold text-gray-600 uppercase">Expert</th>
                                                         <th className="text-center p-3 text-xs font-semibold text-gray-600 uppercase">Certified</th>
                                                     </tr>
                                                 </thead>
@@ -251,15 +260,41 @@ export function AnalyticsClient({ user }: AnalyticsClientProps) {
                                                             <td className="p-3 font-medium text-sm text-gray-900">{skill.name}</td>
                                                             <td className="p-3 text-center">
                                                                 <button
-                                                                    onClick={() => skill.users.expert.length > 0 && openDrawer(skill.users.expert, `${skill.name} - Experts`)}
-                                                                    disabled={skill.expert_count === 0}
+                                                                    onClick={() => skill.users.wantToLearn.length > 0 && openDrawer(skill.users.wantToLearn, `${skill.name} - Want to Learn`)}
+                                                                    disabled={skill.want_to_learn_count === 0}
                                                                     className={cn(
                                                                         "px-3 py-1 rounded-md text-sm font-semibold transition-all",
-                                                                        getHeatmapColor(skill.expert_count, maxCount),
-                                                                        skill.expert_count > 0 && "cursor-pointer hover:ring-2 hover:ring-blue-400"
+                                                                        getHeatmapColor(skill.want_to_learn_count, maxCount),
+                                                                        skill.want_to_learn_count > 0 && "cursor-pointer hover:ring-2 hover:ring-blue-400"
                                                                     )}
                                                                 >
-                                                                    {skill.expert_count}
+                                                                    {skill.want_to_learn_count}
+                                                                </button>
+                                                            </td>
+                                                            <td className="p-3 text-center">
+                                                                <button
+                                                                    onClick={() => skill.users.beginner.length > 0 && openDrawer(skill.users.beginner, `${skill.name} - Beginner`)}
+                                                                    disabled={skill.beginner_count === 0}
+                                                                    className={cn(
+                                                                        "px-3 py-1 rounded-md text-sm font-semibold transition-all",
+                                                                        getHeatmapColor(skill.beginner_count, maxCount),
+                                                                        skill.beginner_count > 0 && "cursor-pointer hover:ring-2 hover:ring-blue-400"
+                                                                    )}
+                                                                >
+                                                                    {skill.beginner_count}
+                                                                </button>
+                                                            </td>
+                                                            <td className="p-3 text-center">
+                                                                <button
+                                                                    onClick={() => skill.users.intermediate.length > 0 && openDrawer(skill.users.intermediate, `${skill.name} - Intermediate`)}
+                                                                    disabled={skill.intermediate_count === 0}
+                                                                    className={cn(
+                                                                        "px-3 py-1 rounded-md text-sm font-semibold transition-all",
+                                                                        getHeatmapColor(skill.intermediate_count, maxCount),
+                                                                        skill.intermediate_count > 0 && "cursor-pointer hover:ring-2 hover:ring-blue-400"
+                                                                    )}
+                                                                >
+                                                                    {skill.intermediate_count}
                                                                 </button>
                                                             </td>
                                                             <td className="p-3 text-center">
@@ -277,15 +312,15 @@ export function AnalyticsClient({ user }: AnalyticsClientProps) {
                                                             </td>
                                                             <td className="p-3 text-center">
                                                                 <button
-                                                                    onClick={() => skill.users.wantToLearn.length > 0 && openDrawer(skill.users.wantToLearn, `${skill.name} - Want to Learn`)}
-                                                                    disabled={skill.want_to_learn_count === 0}
+                                                                    onClick={() => skill.users.expert.length > 0 && openDrawer(skill.users.expert, `${skill.name} - Experts`)}
+                                                                    disabled={skill.expert_count === 0}
                                                                     className={cn(
                                                                         "px-3 py-1 rounded-md text-sm font-semibold transition-all",
-                                                                        getHeatmapColor(skill.want_to_learn_count, maxCount),
-                                                                        skill.want_to_learn_count > 0 && "cursor-pointer hover:ring-2 hover:ring-blue-400"
+                                                                        getHeatmapColor(skill.expert_count, maxCount),
+                                                                        skill.expert_count > 0 && "cursor-pointer hover:ring-2 hover:ring-blue-400"
                                                                     )}
                                                                 >
-                                                                    {skill.want_to_learn_count}
+                                                                    {skill.expert_count}
                                                                 </button>
                                                             </td>
                                                             <td className="p-3 text-center">

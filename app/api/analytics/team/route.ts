@@ -63,6 +63,8 @@ export async function GET(request: Request) {
         const certifiedSkills = new Map();
         const expertSkills = new Map();
         const advancedSkills = new Map();
+        const intermediateSkills = new Map();
+        const beginnerSkills = new Map();
         const wantToLearnSkills = new Map();
 
         userSkills.forEach((us: any) => {
@@ -91,6 +93,22 @@ export async function GET(request: Request) {
                     advancedSkills.set(skillName, new Set());
                 }
                 advancedSkills.get(skillName).add(userId);
+            }
+
+            // Intermediate skills
+            if (us.proficiency === 2) {
+                if (!intermediateSkills.has(skillName)) {
+                    intermediateSkills.set(skillName, new Set());
+                }
+                intermediateSkills.get(skillName).add(userId);
+            }
+
+            // Beginner skills
+            if (us.proficiency === 1) {
+                if (!beginnerSkills.has(skillName)) {
+                    beginnerSkills.set(skillName, new Set());
+                }
+                beginnerSkills.get(skillName).add(userId);
             }
 
             // Want to learn
@@ -143,6 +161,8 @@ export async function GET(request: Request) {
 
                 const expertUsers = skillUserData.filter((us: any) => us.proficiency === 4);
                 const advancedUsers = skillUserData.filter((us: any) => us.proficiency === 3);
+                const intermediateUsers = skillUserData.filter((us: any) => us.proficiency === 2);
+                const beginnerUsers = skillUserData.filter((us: any) => us.proficiency === 1);
                 const wantToLearnUsers = skillUserData.filter((us: any) => us.want_to_learn);
                 const certifiedUsers = skillUserData.filter((us: any) => us.has_cert);
 
@@ -151,6 +171,8 @@ export async function GET(request: Request) {
                     name: skill.name,
                     expert_count: expertUsers.length,
                     advanced_count: advancedUsers.length,
+                    intermediate_count: intermediateUsers.length,
+                    beginner_count: beginnerUsers.length,
                     want_to_learn_count: wantToLearnUsers.length,
                     certified_count: certifiedUsers.length,
                     // Store user details for the drawer
@@ -174,6 +196,18 @@ export async function GET(request: Request) {
                             title: us.user_profiles?.title || ''
                         })),
                         certified: certifiedUsers.map((us: any) => ({
+                            id: us.user_profiles?.id || us.user_id,
+                            name: us.user_profiles?.name || '',
+                            email: us.user_profiles?.email || '',
+                            title: us.user_profiles?.title || ''
+                        })),
+                        intermediate: intermediateUsers.map((us: any) => ({
+                            id: us.user_profiles?.id || us.user_id,
+                            name: us.user_profiles?.name || '',
+                            email: us.user_profiles?.email || '',
+                            title: us.user_profiles?.title || ''
+                        })),
+                        beginner: beginnerUsers.map((us: any) => ({
                             id: us.user_profiles?.id || us.user_id,
                             name: us.user_profiles?.name || '',
                             email: us.user_profiles?.email || '',
