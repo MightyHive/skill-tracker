@@ -7,7 +7,7 @@ CREATE TABLE IF NOT EXISTS user_profiles (
   email TEXT UNIQUE NOT NULL,
   name TEXT NOT NULL,
   image TEXT,
-  role TEXT DEFAULT 'user' NOT NULL,
+  role TEXT DEFAULT 'team_member' NOT NULL,
   title TEXT,
   team TEXT,
   department TEXT,
