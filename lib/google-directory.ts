@@ -30,15 +30,14 @@ export async function searchDirectoryUsers(query: string): Promise<DirectoryUser
     }
 
     try {
-        const auth = new google.auth.JWT(
-            serviceAccountEmail,
-            undefined,
-            privateKey,
-            ["https://www.googleapis.com/auth/admin.directory.user.readonly"],
-            adminUserEmail
-        );
+        const auth = new google.auth.JWT({
+            email: serviceAccountEmail,
+            key: privateKey,
+            scopes: ["https://www.googleapis.com/auth/admin.directory.user.readonly"],
+            subject: adminUserEmail,
+        });
 
-        const admin = google.admin({ version: "v1", auth });
+        const admin = google.admin({ version: "directory_v1", auth });
         const response = await admin.users.list({
             customer: "my_customer",
             query: `name:'${query}' email:'${query}'`,
