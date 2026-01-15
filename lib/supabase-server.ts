@@ -62,11 +62,37 @@ export async function getUserSession() {
         }
 
         // Normal flow: Fetch role from profile
-        const { data: profile } = await supabase
+        const { data: profile, error: profileError } = await supabase
             .from("user_profiles")
             .select("role")
             .eq("id", user.id)
             .single();
+
+        // If profile doesn't exist, create it
+        if (profileError || !profile) {
+            const { data: newProfile } = await supabase
+                .from("user_profiles")
+                .insert({
+                    id: user.id,
+                    email: user.email!,
+                    name: user.user_metadata?.name || user.email?.split("@")[0] || "User",
+                    image: user.user_metadata?.avatar_url || user.user_metadata?.picture,
+                    role: "team_member"
+                })
+                .select("role")
+                .single();
+
+            return {
+                user: {
+                    id: user.id,
+                    email: user.email!,
+                    name: user.user_metadata?.name || user.email?.split("@")[0] || "User",
+                    image: user.user_metadata?.avatar_url || user.user_metadata?.picture,
+                    role: newProfile?.role || "team_member"
+                },
+                isImpersonating: false
+            };
+        }
 
         return {
             user: {
@@ -74,7 +100,7 @@ export async function getUserSession() {
                 email: user.email!,
                 name: user.user_metadata?.name || user.email?.split("@")[0] || "User",
                 image: user.user_metadata?.avatar_url || user.user_metadata?.picture,
-                role: profile?.role || "team_member"
+                role: profile.role || "team_member"
             },
             isImpersonating: false
         };
