@@ -1,10 +1,12 @@
 import { createServerClient } from "@supabase/ssr";
+import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
+const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
 
-// Server Component Client
+// Server Component Client (uses anon key, subject to RLS)
 export async function createClient() {
     const cookieStore = cookies();
     return createServerClient(supabaseUrl, supabaseAnonKey, {
@@ -25,8 +27,19 @@ export async function createClient() {
     });
 }
 
+// Service Role Client (bypasses RLS, for internal operations)
+function createServiceClient() {
+    return createSupabaseClient(supabaseUrl, supabaseServiceKey, {
+        auth: {
+            autoRefreshToken: false,
+            persistSession: false
+        }
+    });
+}
+
 export async function getUserSession() {
     const supabase = await createClient();
+    const serviceSupabase = createServiceClient(); // Use service role for profile queries
     const cookieStore = await cookies();
 
     try {
@@ -39,7 +52,7 @@ export async function getUserSession() {
 
         // If impersonating, return the impersonated user's data
         if (impersonatedUserId && actualAdminId && user.id === actualAdminId) {
-            const { data: impersonatedProfile } = await supabase
+            const { data: impersonatedProfile } = await serviceSupabase
                 .from("user_profiles")
                 .select("*")
                 .eq("id", impersonatedUserId)
@@ -61,8 +74,8 @@ export async function getUserSession() {
             }
         }
 
-        // Normal flow: Fetch role from profile
-        const { data: profile, error: profileError } = await supabase
+        // Normal flow: Fetch role from profile using service client (bypasses RLS)
+        const { data: profile, error: profileError } = await serviceSupabase
             .from("user_profiles")
             .select("role")
             .eq("id", user.id)
@@ -70,7 +83,7 @@ export async function getUserSession() {
 
         // If profile doesn't exist, create it
         if (profileError || !profile) {
-            const { data: newProfile } = await supabase
+            const { data: newProfile } = await serviceSupabase
                 .from("user_profiles")
                 .insert({
                     id: user.id,
