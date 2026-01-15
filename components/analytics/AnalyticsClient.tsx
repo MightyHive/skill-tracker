@@ -14,6 +14,7 @@ import { apiCall } from "@/lib/supabase";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useViewMode } from "@/contexts/ViewModeContext";
+import { SlackButton } from "@/components/ui/SlackButton";
 
 interface AnalyticsClientProps {
     user: {
@@ -27,6 +28,7 @@ interface Person {
     name: string;
     email: string;
     title?: string;
+    slack_id?: string | null;
 }
 
 export function AnalyticsClient({ user }: AnalyticsClientProps) {
@@ -330,19 +332,13 @@ export function AnalyticsClient({ user }: AnalyticsClientProps) {
                                                     <span className="text-xs truncate">{person.email}</span>
                                                 </div>
                                             </div>
-                                            <Button
-                                                size="sm"
-                                                variant="outline"
-                                                className="shrink-0 h-8 w-8 p-0"
-                                                onClick={() => window.open(`https://slack.com/app_redirect?channel=${person.email}`, '_blank')}
-                                            >
-                                                <svg className="w-4 h-4" viewBox="0 0 122.8 122.8" role="img">
-                                                    <path d="M25.8 77.6c0 7.1-5.8 12.9-12.9 12.9S0 84.7 0 77.6s5.8-12.9 12.9-12.9h12.9v12.9zm6.4 0c0-7.1 5.8-12.9 12.9-12.9s12.9 5.8 12.9 12.9v32.3c0 7.1-5.8 12.9-12.9 12.9s-12.9-5.8-12.9-12.9V77.6z" fill="#e01e5a" />
-                                                    <path d="M45.1 25.8c-7.1 0-12.9-5.8-12.9-12.9S38 0 45.1 0s12.9 5.8 12.9 12.9v12.9H45.1zm0 6.4c7.1 0 12.9 5.8 12.9 12.9s-5.8 12.9-12.9 12.9H12.9C5.8 58 0 52.2 0 45.1s5.8-12.9 12.9-12.9h32.2z" fill="#36c5f0" />
-                                                    <path d="M97 45.1c0-7.1 5.8-12.9 12.9-12.9s12.9 5.8 12.9 12.9-5.8 12.9-12.9 12.9H97V45.1zm-6.4 0c0 7.1-5.8 12.9-12.9 12.9s-12.9-5.8-12.9-12.9V12.9C77.7 5.8 83.5 0 90.6 0s12.9 5.8 12.9 12.9v32.2z" fill="#2eb67d" />
-                                                    <path d="M77.7 97c7.1 0 12.9 5.8 12.9 12.9s-5.8 12.9-12.9 12.9-12.9-5.8-12.9-12.9V97h12.9zm0-6.4c-7.1 0-12.9-5.8-12.9-12.9s5.8-12.9 12.9-12.9h32.3c7.1 0 12.9 5.8 12.9 12.9s-5.8 12.9-12.9 12.9H77.7z" fill="#ecb22e" />
-                                                </svg>
-                                            </Button>
+                                            <SlackButton
+                                                email={person.email}
+                                                slackId={person.slack_id}
+                                                name={person.name}
+                                                size="icon"
+                                                showLabel={false}
+                                            />
                                         </div>
                                     </CardContent>
                                 </Card>

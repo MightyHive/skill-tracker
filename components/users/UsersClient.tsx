@@ -8,17 +8,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
     Search, Filter, RefreshCcw, UserPlus, Trash2,
-    Shield, UserCheck, Users as UsersIcon, Mail, Building2,
-    Crown, UserCog, Loader2, ArrowUpDown
+    Shield, UserCheck, Users as UsersIcon, Mail,
+    Crown, Loader2
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuLabel,
-    DropdownMenuSeparator,
-    DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -37,10 +31,11 @@ interface Profile {
     email: string;
     name: string;
     image: string | null;
-    role: "user" | "manager" | "admin";
+    role: "team_member" | "manager" | "admin";
     title: string | null;
     team: string | null;
     department: string | null;
+    manager_id: string | null;
     profile_completeness: number;
     created_at: string;
 }
@@ -84,20 +79,32 @@ export function UsersClient({ currentUser }: UsersClientProps) {
 
 
     const stats = useMemo(() => {
+        const managerIds = new Set(users.filter(u => u.manager_id).map(u => u.manager_id));
         return {
             total: users.length,
             admins: users.filter(u => u.role === "admin").length,
-            managers: users.filter(u => u.role === "manager").length,
-            teamMembers: users.filter(u => u.role === "user").length
+            managers: users.filter(u => managerIds.has(u.id) && u.role !== "admin").length,
+            teamMembers: users.filter(u => !managerIds.has(u.id) && u.role !== "admin").length
         };
     }, [users]);
 
     const filteredUsers = useMemo(() => {
+        const managerIds = new Set(users.filter(u => u.manager_id).map(u => u.manager_id));
+
         return users.filter(user => {
             const matchesSearch =
                 user.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
                 user.email.toLowerCase().includes(searchQuery.toLowerCase());
-            const matchesRole = roleFilter === "all" || user.role === roleFilter;
+
+            let matchesRole = true;
+            if (roleFilter === "admin") {
+                matchesRole = user.role === "admin";
+            } else if (roleFilter === "manager") {
+                matchesRole = managerIds.has(user.id);
+            } else if (roleFilter === "team_member") {
+                matchesRole = !managerIds.has(user.id) && user.role !== "admin";
+            }
+
             return matchesSearch && matchesRole;
         });
     }, [users, searchQuery, roleFilter]);
@@ -128,24 +135,8 @@ export function UsersClient({ currentUser }: UsersClientProps) {
         }
     };
 
-    const handleRoleToggle = (userId: string, isManager: boolean, isAdmin: boolean, toggleType: "manager" | "admin") => {
-        let nextRole: "admin" | "manager" | "user" = "user";
-
-        if (toggleType === "manager") {
-            // Toggle manager
-            const newIsManager = !isManager;
-            if (newIsManager && isAdmin) nextRole = "admin"; // Keep admin if both
-            else if (newIsManager) nextRole = "manager";
-            else if (isAdmin) nextRole = "admin"; // Keep admin
-            else nextRole = "user";
-        } else {
-            // Toggle admin
-            const newIsAdmin = !isAdmin;
-            if (newIsAdmin) nextRole = "admin"; // Admin takes precedence
-            else if (isManager) nextRole = "manager";
-            else nextRole = "user";
-        }
-
+    const handleRoleToggle = (userId: string, isAdmin: boolean) => {
+        const nextRole: "admin" | "team_member" = isAdmin ? "team_member" : "admin";
         updateUser(userId, { role: nextRole });
     };
 
@@ -164,7 +155,6 @@ export function UsersClient({ currentUser }: UsersClientProps) {
             toast.success("User deleted successfully");
         } catch (error) {
             toast.error("Failed to delete user");
-            console.error(error);
         } finally {
             setUpdatingIds(prev => {
                 const next = new Set(prev);
@@ -298,7 +288,7 @@ export function UsersClient({ currentUser }: UsersClientProps) {
                                         </SelectTrigger>
                                         <SelectContent>
                                             <SelectItem value="all">All Roles</SelectItem>
-                                            <SelectItem value="user">User</SelectItem>
+                                            <SelectItem value="team_member">Team Member</SelectItem>
                                             <SelectItem value="manager">Manager</SelectItem>
                                             <SelectItem value="admin">Admin</SelectItem>
                                         </SelectContent>
@@ -332,8 +322,8 @@ export function UsersClient({ currentUser }: UsersClientProps) {
                         <thead>
                             <tr className="bg-gray-50/50 border-b border-gray-100">
                                 <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">User</th>
-                                <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider text-center">Manager</th>
-                                <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider text-center">Admin</th>
+                                <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider text-center">Manager Status</th>
+                                <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider text-center">Admin Access</th>
                                 <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Profile</th>
                                 <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider text-center">Actions</th>
                             </tr>
@@ -378,19 +368,24 @@ export function UsersClient({ currentUser }: UsersClientProps) {
                                         </td>
                                         <td className="px-6 py-5">
                                             <div className="flex justify-center">
-                                                <Switch
-                                                    checked={user.role === "manager" || user.role === "admin"}
-                                                    onCheckedChange={() => handleRoleToggle(user.id, user.role === "manager" || user.role === "admin", user.role === "admin", "manager")}
-                                                    disabled={updatingIds.has(user.id)}
-                                                    className="data-[state=checked]:bg-indigo-600 data-[state=unchecked]:bg-gray-200"
-                                                />
+                                                {users.some(u => u.manager_id === user.id) ? (
+                                                    <div className="flex flex-col items-center gap-1" title="Managing others">
+                                                        <Shield className="w-5 h-5 text-green-600 fill-green-50" />
+                                                        <span className="text-[10px] font-bold text-green-700 uppercase">Manager</span>
+                                                    </div>
+                                                ) : (
+                                                    <div className="flex flex-col items-center gap-1" title="Individual contributor">
+                                                        <UserCheck className="w-5 h-5 text-gray-300" />
+                                                        <span className="text-[10px] font-bold text-gray-400 uppercase">IC</span>
+                                                    </div>
+                                                )}
                                             </div>
                                         </td>
                                         <td className="px-6 py-5">
                                             <div className="flex justify-center">
                                                 <Switch
                                                     checked={user.role === "admin"}
-                                                    onCheckedChange={() => handleRoleToggle(user.id, user.role === "manager" || user.role === "admin", user.role === "admin", "admin")}
+                                                    onCheckedChange={() => handleRoleToggle(user.id, user.role === "admin")}
                                                     disabled={updatingIds.has(user.id) || user.id === currentUser.id}
                                                     className="data-[state=checked]:bg-red-600 data-[state=unchecked]:bg-gray-200"
                                                 />

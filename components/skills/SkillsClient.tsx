@@ -7,7 +7,7 @@ import {
     Select, SelectContent, SelectItem, SelectTrigger, SelectValue
 } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Search, Filter, Loader2, Award, ChevronDown, ChevronRight, Ribbon, Ban, Star } from "lucide-react";
+import { Search, Filter, Loader2, Award, Ban, Star } from "lucide-react";
 import { apiCall } from "@/lib/supabase";
 import { toast } from "sonner";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";

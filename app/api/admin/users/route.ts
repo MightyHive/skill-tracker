@@ -15,7 +15,7 @@ export async function GET() {
     try {
         const { data, error } = await supabase
             .from("user_profiles")
-            .select("*")
+            .select("id, email, name, image, role, title, team, department, country, region, manager_id, profile_completeness, created_at, updated_at")
             .order("name", { ascending: true });
 
         if (error) {

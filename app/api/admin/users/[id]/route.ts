@@ -27,7 +27,7 @@ export async function PATCH(
             .from("user_profiles")
             .update(updateData)
             .eq("id", params.id)
-            .select()
+            .select("id, email, name, image, role, title, team, department, country, region, manager_id, profile_completeness, created_at, updated_at")
             .single();
 
         if (error) {

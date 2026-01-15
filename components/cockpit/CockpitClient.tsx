@@ -14,6 +14,7 @@ import { apiCall } from "@/lib/supabase";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { useViewMode } from "@/contexts/ViewModeContext";
+import { SlackButton } from "@/components/ui/SlackButton";
 
 interface CockpitClientProps {
     user: {
@@ -183,6 +184,14 @@ export function CockpitClient({ user }: CockpitClientProps) {
                                                             </div>
                                                         </div>
 
+                                                        <SlackButton
+                                                            email={person.email}
+                                                            slackId={person.slack_id}
+                                                            name={person.name}
+                                                            size="icon"
+                                                            showLabel={false}
+                                                            className="w-12 h-12"
+                                                        />
                                                         <Button
                                                             variant="ghost"
                                                             size="icon"

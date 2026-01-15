@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -23,7 +23,7 @@ interface ProfileClientProps {
 
 export function ProfileClient({ user }: ProfileClientProps) {
     const router = useRouter();
-    const [profile, setProfile] = useState<UserProfile | null>(null);
+    const [_, setProfile] = useState<UserProfile | null>(null);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [showEditForm, setShowEditForm] = useState(false);
@@ -48,11 +48,7 @@ export function ProfileClient({ user }: ProfileClientProps) {
         },
     });
 
-    useEffect(() => {
-        loadAllData();
-    }, [user.id]);
-
-    const loadAllData = async () => {
+    const loadAllData = useCallback(async () => {
         try {
             setLoading(true);
 
@@ -64,13 +60,13 @@ export function ProfileClient({ user }: ProfileClientProps) {
                 apiCall(`/api/certifications/user/${user.id}`)
             ]);
 
-            setProfile(profileData);
+            setProfile(profileData || null);
             setFormData({
-                title: profileData.title || "",
-                team: profileData.team || "",
-                department: profileData.department || "",
-                country: profileData.country || "",
-                region: profileData.region || "",
+                title: profileData?.title || "",
+                team: profileData?.team || "",
+                department: profileData?.department || "",
+                country: profileData?.country || "",
+                region: profileData?.region || "",
             });
 
             // Calculate stats
@@ -113,11 +109,16 @@ export function ProfileClient({ user }: ProfileClientProps) {
                 },
             });
         } catch (error) {
+            console.error("Failed to load profile data:", error);
             toast.error("Failed to load profile data");
         } finally {
             setLoading(false);
         }
-    };
+    }, [user.id]);
+
+    useEffect(() => {
+        loadAllData();
+    }, [loadAllData]);
 
     const handleUpdate = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -164,9 +165,9 @@ export function ProfileClient({ user }: ProfileClientProps) {
     }
 
     return (
-        <div className="h-[calc(100vh-140px)] overflow-hidden">
+        <div className="h-full lg:h-[calc(100vh-140px)] overflow-y-auto lg:overflow-hidden p-4 lg:p-0">
             {/* Two Column Layout */}
-            <div className="grid grid-cols-[380px_1fr] gap-6 h-full">
+            <div className="grid grid-cols-1 lg:grid-cols-[380px_1fr] gap-6 min-h-full">
                 {/* Left Column - Modern Profile Card */}
                 <div className="space-y-6 overflow-y-auto">
                     {/* Profile Display Card */}

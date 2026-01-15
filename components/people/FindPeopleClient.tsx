@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import {
-    Search, Mail, Loader2, Award, Globe, Plus, X, TrendingUp, Users, Filter, Check, ChevronsUpDown, Building2, Landmark, Palmtree, Compass, MessageSquare
+    Search, Mail, Loader2, Award, Globe, Plus, X, Users, Filter, Check, ChevronsUpDown, Building2, Landmark, Palmtree, Compass
 } from "lucide-react";
 import { apiCall } from "@/lib/supabase";
 import { toast } from "sonner";
@@ -29,6 +29,7 @@ import {
     CommandItem,
     CommandList,
 } from "@/components/ui/command";
+import { SlackButton } from "@/components/ui/SlackButton";
 
 interface FindPeopleClientProps {
     user: {
@@ -43,6 +44,32 @@ interface SkillCriterion {
     proficiencies: string[]; // ["beginner", "intermediate", ...]
     learning: boolean;
     certified: boolean;
+}
+
+interface Skill {
+    id: string;
+    name: string;
+    category: string;
+    description: string | null;
+}
+
+interface Person {
+    id: string;
+    name: string;
+    email: string;
+    title: string | null;
+    team: string | null;
+    department: string | null;
+    region: string | null;
+    slack_id: string | null;
+    user_skills?: Array<{
+        proficiency: number;
+        skill_id: string;
+        has_cert: boolean;
+        skill_catalog: {
+            name: string;
+        };
+    }>;
 }
 
 const PROFICIENCY_MAP: Record<string, string> = {
@@ -75,7 +102,7 @@ function idxToBg(code: number) {
 interface SkillCriterionItemProps {
     criterion: SkillCriterion;
     idx: number;
-    catalog: any[];
+    catalog: Skill[];
     loadingCatalog: boolean;
     onUpdate: (updates: Partial<SkillCriterion>) => void;
     onRemove: () => void;
@@ -226,19 +253,20 @@ function SkillCriterionItem({
 }
 
 export function FindPeopleClient({ user }: FindPeopleClientProps) {
-    const [people, setPeople] = useState<any[]>([]);
-    const [catalog, setCatalog] = useState<any[]>([]);
+    const [people, setPeople] = useState<Person[]>([]);
+    const [catalog, setCatalog] = useState<Skill[]>([]);
     const [loading, setLoading] = useState(true);
     const [loadingCatalog, setLoadingCatalog] = useState(true);
     const [searching, setSearching] = useState(false);
 
-    const [criteria, setCriteria] = useState<SkillCriterion[]>([
-        { id: Math.random().toString(36).substr(2, 9), skillId: "", proficiencies: [], learning: false, certified: false }
-    ]);
+    const [criteria, setCriteria] = useState<SkillCriterion[]>([]);
     const [openPopoverId, setOpenPopoverId] = useState<string | null>(null);
     const [selectedRegions, setSelectedRegions] = useState<string[]>([]);
 
     useEffect(() => {
+        setCriteria([
+            { id: crypto.randomUUID(), skillId: "", proficiencies: [], learning: false, certified: false }
+        ]);
         loadCatalog();
         handleSearch();
     }, []);
@@ -285,7 +313,7 @@ export function FindPeopleClient({ user }: FindPeopleClientProps) {
     const addCriterion = () => {
         setCriteria([
             ...criteria,
-            { id: Math.random().toString(36).substr(2, 9), skillId: "", proficiencies: [], learning: false, certified: false }
+            { id: crypto.randomUUID(), skillId: "", proficiencies: [], learning: false, certified: false }
         ]);
     };
 
@@ -293,7 +321,7 @@ export function FindPeopleClient({ user }: FindPeopleClientProps) {
         if (criteria.length > 1) {
             setCriteria(criteria.filter(c => c.id !== id));
         } else {
-            setCriteria([{ id: Math.random().toString(36).substr(2, 9), skillId: "", proficiencies: [], learning: false, certified: false }]);
+            setCriteria([{ id: crypto.randomUUID(), skillId: "", proficiencies: [], learning: false, certified: false }]);
         }
     };
 
@@ -304,7 +332,7 @@ export function FindPeopleClient({ user }: FindPeopleClientProps) {
     // Calculate stats
     const stats = useMemo(() => {
         const certifiedCount = people.reduce((acc, p) =>
-            acc + (p.user_skills?.some((us: any) => us.has_cert) ? 1 : 0), 0);
+            acc + (p.user_skills?.some(us => us.has_cert) ? 1 : 0), 0);
 
         const counts: Record<string, number> = {
             "NAMER": 0,
@@ -537,24 +565,11 @@ export function FindPeopleClient({ user }: FindPeopleClientProps) {
                                                     <span className="text-[10px] font-medium truncate">{person.email}</span>
                                                 </div>
                                                 <div className="grid grid-cols-2 gap-2">
-                                                    <Button
-                                                        size="sm"
-                                                        className="rounded-xl bg-white hover:bg-slate-50 h-9 font-black text-[10px] uppercase tracking-widest transition-all shadow-lg shadow-black/5 hover:shadow-black/10 text-[#4A154B] border border-slate-100"
-                                                        onClick={() => window.open(`https://slack.com/app_redirect?channel=${person.email}`, '_blank')}
-                                                    >
-                                                        <svg
-                                                            className="w-4 h-4 mr-2"
-                                                            viewBox="0 0 122.8 122.8"
-                                                            role="img"
-                                                            aria-label="Slack icon"
-                                                        >
-                                                            <path d="M25.8 77.6c0 7.1-5.8 12.9-12.9 12.9S0 84.7 0 77.6s5.8-12.9 12.9-12.9h12.9v12.9zm6.4 0c0-7.1 5.8-12.9 12.9-12.9s12.9 5.8 12.9 12.9v32.3c0 7.1-5.8 12.9-12.9 12.9s-12.9-5.8-12.9-12.9V77.6z" fill="#e01e5a" />
-                                                            <path d="M45.1 25.8c-7.1 0-12.9-5.8-12.9-12.9S38 0 45.1 0s12.9 5.8 12.9 12.9v12.9H45.1zm0 6.4c7.1 0 12.9 5.8 12.9 12.9s-5.8 12.9-12.9 12.9H12.9C5.8 58 0 52.2 0 45.1s5.8-12.9 12.9-12.9h32.2z" fill="#36c5f0" />
-                                                            <path d="M97 45.1c0-7.1 5.8-12.9 12.9-12.9s12.9 5.8 12.9 12.9-5.8 12.9-12.9 12.9H97V45.1zm-6.4 0c0 7.1-5.8 12.9-12.9 12.9s-12.9-5.8-12.9-12.9V12.9C77.7 5.8 83.5 0 90.6 0s12.9 5.8 12.9 12.9v32.2z" fill="#2eb67d" />
-                                                            <path d="M77.7 97c7.1 0 12.9 5.8 12.9 12.9s-5.8 12.9-12.9 12.9-12.9-5.8-12.9-12.9V97h12.9zm0-6.4c-7.1 0-12.9-5.8-12.9-12.9s5.8-12.9 12.9-12.9h32.3c7.1 0 12.9 5.8 12.9 12.9s-5.8 12.9-12.9 12.9H77.7z" fill="#ecb22e" />
-                                                        </svg>
-                                                        Slack
-                                                    </Button>
+                                                    <SlackButton
+                                                        email={person.email}
+                                                        slackId={person.slack_id}
+                                                        name={person.name}
+                                                    />
                                                 </div>
                                             </div>
                                         </CardContent>
@@ -567,7 +582,7 @@ export function FindPeopleClient({ user }: FindPeopleClientProps) {
                                     </div>
                                     <h3 className="text-2xl font-black text-[#0F172A] mb-3">No matching talent found</h3>
                                     <p className="text-[#64748B] font-medium max-w-sm mb-10">Expand your skill criteria or adjust proficiency levels to discover more experts.</p>
-                                    <Button variant="outline" className="rounded-2xl border-[#E2E8F0] h-12 px-8 font-black uppercase text-xs tracking-widest" onClick={() => setCriteria([{ id: Math.random().toString(36).substr(2, 9), skillId: "", proficiencies: [], learning: false, certified: false }])}>
+                                    <Button variant="outline" className="rounded-2xl border-[#E2E8F0] h-12 px-8 font-black uppercase text-xs tracking-widest" onClick={() => setCriteria([{ id: crypto.randomUUID(), skillId: "", proficiencies: [], learning: false, certified: false }])}>
                                         Clear All Filters
                                     </Button>
                                 </div>

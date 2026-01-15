@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import {
-    User, Award, BarChart3, Settings, LogOut,
+    Award, BarChart3, Settings, LogOut,
     UserCircle2, Shield, Users, Gauge, ToggleLeft, ToggleRight
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -28,7 +28,7 @@ export function DashboardNav({ user }: DashboardNavProps) {
     const isManagerOrAdmin = ["manager", "admin"].includes(user.role);
 
     const navigation = [
-        { id: "/profile", label: "Profile", icon: User },
+        { id: "/profile", label: "Profile", icon: UserCircle2 },
         { id: "/skills", label: "Skills", icon: Award },
         { id: "/certifications", label: "Certifications", icon: Shield },
         ...(isManagerOrAdmin
