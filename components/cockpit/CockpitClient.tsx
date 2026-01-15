@@ -66,7 +66,7 @@ export function CockpitClient({ user }: CockpitClientProps) {
             {/* Header Section */}
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
                 <div className="space-y-2">
-                    <h1 className="text-4xl font-black text-[#0F172A] tracking-tight">Team Skills Cockpit</h1>
+                    <h1 className="text-4xl font-black text-[#0F172A] tracking-tight">Team Compliance</h1>
                     <p className="text-lg text-[#64748B] font-medium leading-relaxed">Monitor team skill progress and completion rates</p>
                 </div>
 
@@ -212,7 +212,7 @@ export function CockpitClient({ user }: CockpitClientProps) {
                 ) : (
                     <div className="text-center py-32 bg-gray-50/50 rounded-[40px] border-2 border-dashed border-gray-200">
                         <Gauge className="w-16 h-16 text-gray-300 mx-auto mb-6" />
-                        <h3 className="text-2xl font-black text-gray-900 mb-2">No Cockpit data found</h3>
+                        <h3 className="text-2xl font-black text-gray-900 mb-2">No compliance data found</h3>
                         <p className="text-gray-500 max-w-sm mx-auto font-medium">We couldn't find any skill progress data for the selected criteria.</p>
                     </div>
                 )}

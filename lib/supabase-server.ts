@@ -55,7 +55,8 @@ export async function getUserSession() {
                         role: impersonatedProfile.role
                     },
                     isImpersonating: true,
-                    actualAdminId: actualAdminId
+                    actualAdminId: actualAdminId,
+                    isAdminImpersonating: true // New flag to easily check if it's an admin acting
                 };
             }
         }

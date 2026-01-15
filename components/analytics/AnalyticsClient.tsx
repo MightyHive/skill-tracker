@@ -114,7 +114,7 @@ export function AnalyticsClient({ user }: AnalyticsClientProps) {
                 {/* Header Section */}
                 <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
                     <div className="space-y-2">
-                        <h1 className="text-4xl font-black text-[#0F172A] tracking-tight">Team Analytics</h1>
+                        <h1 className="text-4xl font-black text-[#0F172A] tracking-tight">Team Stats</h1>
                         <p className="text-lg text-[#64748B] font-medium leading-relaxed">Manager insights into team skills and proficiency</p>
                     </div>
 

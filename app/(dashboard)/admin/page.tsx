@@ -9,7 +9,10 @@ export default async function AdminPage() {
         redirect("/login");
     }
 
-    if (!["admin", "manager"].includes(session.user.role)) {
+    // Allow access if user is manager/admin OR if admin is impersonating
+    const isAuthorized = ["admin", "manager"].includes(session.user.role) || (session as any).isAdminImpersonating;
+
+    if (!isAuthorized) {
         redirect("/");
     }
 

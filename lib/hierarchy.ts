@@ -1,10 +1,12 @@
-import { supabase } from "./supabase";
+import { createClient } from "./supabase-server";
 
 /**
  * Get all users in a manager's downline (all levels deep)
  * Returns array of user IDs including direct and indirect reports
  */
 export async function getManagerDownline(userId: string): Promise<string[]> {
+    const supabase = await createClient();
+
     // Use the recursive CTE function to get all reports
     const { data, error } = await supabase.rpc('get_all_reports', {
         manager_user_id: userId
@@ -35,6 +37,7 @@ export async function isInDownline(managerId: string, userId: string): Promise<b
  * Returns array of UserProfile objects from direct manager to top-level
  */
 export async function getManagerChain(userId: string): Promise<any[]> {
+    const supabase = await createClient();
     const chain: any[] = [];
     let currentUserId = userId;
     let iterations = 0;
@@ -74,6 +77,8 @@ export async function getManagerChain(userId: string): Promise<any[]> {
  * Get direct reports for a manager (only 1 level)
  */
 export async function getDirectReports(managerId: string): Promise<string[]> {
+    const supabase = await createClient();
+
     const { data, error } = await supabase
         .from('user_profiles')
         .select('id')

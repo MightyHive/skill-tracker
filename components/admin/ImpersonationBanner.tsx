@@ -38,7 +38,7 @@ export function ImpersonationBanner({ impersonatedUser, onExit }: ImpersonationB
     };
 
     return (
-        <div className="w-full bg-gradient-to-r from-amber-400 to-orange-500 border-b-4 border-orange-600 shadow-lg z-50">
+        <div className="relative w-full bg-gradient-to-r from-amber-400 to-orange-500 border-b-4 border-orange-600 shadow-lg z-50">
             <div className="container mx-auto px-6 py-4">
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-4">

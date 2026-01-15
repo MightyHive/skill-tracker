@@ -17,33 +17,49 @@ type DashboardNavProps = {
         role: string;
     };
     isImpersonating?: boolean;
+    isAdminImpersonating?: boolean;
 };
 
-export function DashboardNav({ user, isImpersonating }: DashboardNavProps) {
+export function DashboardNav({ user, isImpersonating, isAdminImpersonating }: DashboardNavProps) {
     const pathname = usePathname();
     const router = useRouter();
     const { viewMode, toggleViewMode } = useViewMode();
 
     const userRole = user.role?.toLowerCase();
-    const isAdmin = userRole === "admin";
-    const isManagerView = isAdmin && viewMode === "manager";
-    const isManagerOrAdmin = ["manager", "admin"].includes(userRole) || isImpersonating;
+
+    // Determine if the ACTUAL user (not impersonated) is an admin
+    // When impersonating, isAdminImpersonating tells us the real user is admin
+    // When NOT impersonating, check if userRole is admin
+    const actualUserIsAdmin = isAdminImpersonating || (!isImpersonating && userRole === "admin");
+
+    // For navigation purposes, use the impersonated user's role
+    const impersonatedUserIsManager = userRole === "manager";
+    const impersonatedUserIsAdmin = userRole === "admin";
+
+    // Show manager/admin pages only if the impersonated user is actually a manager or admin
+    const showManagerPages = impersonatedUserIsManager || impersonatedUserIsAdmin;
+
+    // View mode toggle only available to actual admins when NOT impersonating
+    const isManagerView = actualUserIsAdmin && !isImpersonating && viewMode === "manager";
+
+    // Users page only visible to actual admins (not when impersonating) and not in manager view
+    const showUsersPage = actualUserIsAdmin && !isImpersonating && !isManagerView;
 
     const navigation = [
         { id: "/profile", label: "Profile", icon: UserCircle2 },
         { id: "/skills", label: "Skills", icon: Award },
         { id: "/certifications", label: "Certifications", icon: Shield },
-        // Manager and Admin pages
-        ...(isManagerOrAdmin
+        // Manager and Admin pages - only show if impersonated user has these permissions
+        ...(showManagerPages
             ? [
-                { id: "/analytics", label: "Analytics", icon: BarChart3 },
-                { id: "/cockpit", label: "Cockpit", icon: Gauge },
+                { id: "/analytics", label: "Team Stats", icon: BarChart3 },
+                { id: "/cockpit", label: "Team Compliance", icon: Gauge },
                 { id: "/admin", label: "Skill Management", icon: Settings }
             ]
             : []),
         { id: "/find-people", label: "Find People", icon: Users },
-        // Only show Users page when in admin view mode
-        ...(isAdmin && !isManagerView
+        // Only show Users page to actual admins when NOT impersonating
+        ...(showUsersPage
             ? [
                 { id: "/users", label: "Users", icon: Users }
             ]
@@ -60,86 +76,88 @@ export function DashboardNav({ user, isImpersonating }: DashboardNavProps) {
 
     return (
         <>
-            {/* Top Navigation */}
-            <header className="bg-white shadow-sm border-b border-gray-200">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="flex items-center justify-between h-16">
-                        <div className="flex items-center space-x-3">
-                            <div className="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center">
-                                <UserCircle2 className="w-6 h-6 text-white" />
-                            </div>
-                            <div className="flex items-center gap-3">
-                                <div>
-                                    <h1 className="text-xl font-bold text-gray-900">Skills Tracker</h1>
-                                    <p className="text-xs text-gray-500">
-                                        {user.name} • {user.role.replace("_", " ")}
-                                    </p>
+            <div className="relative z-40">
+                {/* Top Navigation */}
+                <header className="bg-white shadow-sm border-b border-gray-200 relative z-30">
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div className="flex items-center justify-between h-16">
+                            <div className="flex items-center space-x-3">
+                                <div className="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center">
+                                    <UserCircle2 className="w-6 h-6 text-white" />
                                 </div>
-
-                                {/* Admin/Manager Toggle */}
-                                {isAdmin && (
-                                    <div className="flex items-center gap-2 ml-4 px-3 py-1.5 bg-gray-50 rounded-lg border border-gray-200">
-                                        <Button
-                                            variant="ghost"
-                                            size="sm"
-                                            onClick={toggleViewMode}
-                                            className="h-7 px-2 text-xs font-medium"
-                                        >
-                                            {viewMode === "admin" ? (
-                                                <>
-                                                    <Shield className="w-3.5 h-3.5 mr-1.5" />
-                                                    Admin View
-                                                </>
-                                            ) : (
-                                                <>
-                                                    <Users className="w-3.5 h-3.5 mr-1.5" />
-                                                    Manager View
-                                                </>
-                                            )}
-                                        </Button>
-                                        {viewMode === "admin" ? (
-                                            <ToggleRight className="w-5 h-5 text-blue-600" />
-                                        ) : (
-                                            <ToggleLeft className="w-5 h-5 text-gray-400" />
-                                        )}
+                                <div className="flex items-center gap-3">
+                                    <div>
+                                        <h1 className="text-xl font-bold text-gray-900">Skills Tracker</h1>
+                                        <p className="text-xs text-gray-500">
+                                            {user.name} • {user.role.replace("_", " ")}
+                                        </p>
                                     </div>
-                                )}
-                            </div>
-                        </div>
 
-                        <div className="flex items-center space-x-4">
-                            <Button variant="ghost" size="sm" onClick={handleSignOut}>
-                                <LogOut className="w-4 h-4 mr-2" />
-                                Sign Out
-                            </Button>
+                                    {/* Admin/Manager Toggle */}
+                                    {actualUserIsAdmin && (
+                                        <div className="flex items-center gap-2 ml-4 px-3 py-1.5 bg-gray-50 rounded-lg border border-gray-200">
+                                            <Button
+                                                variant="ghost"
+                                                size="sm"
+                                                onClick={toggleViewMode}
+                                                className="h-7 px-2 text-xs font-medium"
+                                            >
+                                                {viewMode === "admin" ? (
+                                                    <>
+                                                        <Shield className="w-3.5 h-3.5 mr-1.5" />
+                                                        Admin View
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <Users className="w-3.5 h-3.5 mr-1.5" />
+                                                        Manager View
+                                                    </>
+                                                )}
+                                            </Button>
+                                            {viewMode === "admin" ? (
+                                                <ToggleRight className="w-5 h-5 text-blue-600" />
+                                            ) : (
+                                                <ToggleLeft className="w-5 h-5 text-gray-400" />
+                                            )}
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+
+                            <div className="flex items-center space-x-4">
+                                <Button variant="ghost" size="sm" onClick={handleSignOut}>
+                                    <LogOut className="w-4 h-4 mr-2" />
+                                    Sign Out
+                                </Button>
+                            </div>
                         </div>
                     </div>
-                </div>
-            </header>
+                </header>
 
-            {/* Navigation Tabs */}
-            <div className="bg-white border-b border-gray-200">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <nav className="flex space-x-8 overflow-x-auto">
-                        {navigation.map((item) => {
-                            const Icon = item.icon;
-                            const isActive = pathname === item.id;
+                {/* Navigation Tabs */}
+                <div className="bg-white border-b border-gray-200">
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <nav className="flex space-x-8 overflow-x-auto">
+                            {navigation.map((item) => {
+                                const Icon = item.icon;
+                                const isActive = pathname === item.id;
 
-                            return (
-                                <Link
-                                    key={item.id}
-                                    href={item.id}
-                                    className={`flex items-center space-x-2 py-4 px-1 border-b-2 font-medium text-sm whitespace-nowrap transition-colors ${isActive
-                                        ? "border-blue-600 text-blue-600"
-                                        : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
-                                        }`}
-                                >
-                                    <Icon className="w-5 h-5" />
-                                    <span>{item.label}</span>
-                                </Link>
-                            );
-                        })}
-                    </nav>
+                                return (
+                                    <Link
+                                        key={item.id}
+                                        href={item.id}
+                                        className={`flex items-center space-x-2 py-4 px-1 border-b-2 font-medium text-sm whitespace-nowrap transition-colors ${isActive
+                                            ? "border-blue-600 text-blue-600"
+                                            : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
+                                            }`}
+                                    >
+                                        <Icon className="w-5 h-5" />
+                                        <span>{item.label}</span>
+                                    </Link>
+                                );
+                            })}
+                        </nav>
+                    </div>
                 </div>
             </div>
         </>
