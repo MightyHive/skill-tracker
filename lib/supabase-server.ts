@@ -28,7 +28,7 @@ export async function createClient() {
 }
 
 // Service Role Client (bypasses RLS, for internal operations)
-function createServiceClient() {
+export function createServiceClient() {
     return createSupabaseClient(supabaseUrl, supabaseServiceKey, {
         auth: {
             autoRefreshToken: false,
