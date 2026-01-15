@@ -20,8 +20,11 @@ export interface UserProfile {
     department?: string;
     country?: string;
     region?: string;
+    employee_id?: string;
     manager_id?: string;
-    manager?: UserProfile; // For populated queries
+    manager?: {
+        name: string;
+    };
     profile_completeness: number;
     created_at?: string;
     updated_at?: string;
@@ -137,6 +140,8 @@ export interface ProfileFormData {
     department: string;
     country: string;
     region: string;
+    employee_id: string;
+    manager_id?: string;
 }
 
 export interface SkillImportData {

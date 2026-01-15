@@ -21,7 +21,12 @@ export async function GET(
 
         const { data, error } = await supabase
             .from("user_profiles")
-            .select("id, email, name, image, role, title, team, department, country, region, manager_id, profile_completeness, created_at, updated_at")
+            .select(`
+                id, email, name, image, role, title, team, department, 
+                country, region, employee_id, manager_id,
+                profile_completeness, created_at, updated_at,
+                manager:manager_id(name)
+            `)
             .eq("id", params.id)
             .single();
 
@@ -52,10 +57,11 @@ export async function PATCH(
         }
 
         const body = await request.json();
-        const { title, team, department, country, region } = body;
+        const { title, team, department, country, region, employee_id, manager_id } = body;
 
         // Calculate profile completeness
-        const fields = [title, team, department, country, region];
+        // Fields that count towards completion: title, team, department, country, region, employee_id, manager_id
+        const fields = [title, team, department, country, region, employee_id, manager_id];
         const filledFields = fields.filter(f => f && typeof f === 'string' && f.trim() !== "").length;
         const profile_completeness = Math.round((filledFields / fields.length) * 100);
 
@@ -67,6 +73,8 @@ export async function PATCH(
                 department,
                 country,
                 region,
+                employee_id,
+                manager_id,
                 profile_completeness,
                 updated_at: new Date().toISOString(),
             })

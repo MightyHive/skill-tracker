@@ -9,9 +9,10 @@ import { Input } from "@/components/ui/input";
 import {
     Search, Filter, RefreshCcw, UserPlus, Trash2,
     Shield, UserCheck, Users as UsersIcon, Mail,
-    Crown, Loader2
+    Crown, Loader2, X
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { DirectorySelector } from "./DirectorySelector";
 import {
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -54,7 +55,7 @@ export function UsersClient({ currentUser }: UsersClientProps) {
     const [roleFilter, setRoleFilter] = useState("all");
     const [updatingIds, setUpdatingIds] = useState<Set<string>>(new Set());
     const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
-    const [newUserEmail, setNewUserEmail] = useState("");
+    const [selectedUsers, setSelectedUsers] = useState<any[]>([]);
     const [creatingUser, setCreatingUser] = useState(false);
 
     const fetchUsers = async () => {
@@ -164,9 +165,9 @@ export function UsersClient({ currentUser }: UsersClientProps) {
         }
     };
 
-    const createUser = async () => {
-        if (!newUserEmail.trim()) {
-            toast.error("Please enter an email address");
+    const createUsers = async () => {
+        if (selectedUsers.length === 0) {
+            toast.error("Please select at least one person to add");
             return;
         }
 
@@ -175,18 +176,34 @@ export function UsersClient({ currentUser }: UsersClientProps) {
             const response = await fetch("/api/admin/users", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ email: newUserEmail.trim() }),
+                body: JSON.stringify({
+                    users: selectedUsers.map(u => ({
+                        email: u.email,
+                        name: u.name,
+                        image: u.image
+                    }))
+                }),
             });
 
-            if (!response.ok) throw new Error("Failed to create user");
+            if (!response.ok) throw new Error("Failed to add users");
 
-            const newUser = await response.json();
-            setUsers(prev => [...prev, newUser]);
-            toast.success("User invitation sent");
+            const result = await response.json();
+
+            if (result.created && result.created.length > 0) {
+                setUsers(prev => [...prev, ...result.created]);
+                toast.success(`Successfully added ${result.created.length} users`);
+            }
+
+            if (result.failed && result.failed.length > 0) {
+                result.failed.forEach((f: any) => {
+                    toast.error(`Failed to add ${f.email}: ${f.message || "Unknown error"}`);
+                });
+            }
+
             setIsCreateDialogOpen(false);
-            setNewUserEmail("");
+            setSelectedUsers([]);
         } catch (error) {
-            toast.error("Failed to create user");
+            toast.error("An error occurred while adding users");
             console.error(error);
         } finally {
             setCreatingUser(false);
@@ -202,10 +219,10 @@ export function UsersClient({ currentUser }: UsersClientProps) {
                 </div>
                 <Button
                     onClick={() => setIsCreateDialogOpen(true)}
-                    className="bg-blue-600 hover:bg-blue-700 h-11 px-6"
+                    className="bg-blue-600 hover:bg-blue-700 h-11 px-6 shadow-sm shadow-blue-200"
                 >
                     <UserPlus className="w-4 h-4 mr-2" />
-                    Create User
+                    Add User
                 </Button>
             </div>
 
@@ -421,45 +438,80 @@ export function UsersClient({ currentUser }: UsersClientProps) {
 
             {/* Create User Dialog */}
             {isCreateDialogOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-                    <div className="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-md">
-                        <h2 className="text-2xl font-bold text-gray-900 mb-2">Create New User</h2>
-                        <p className="text-gray-500 mb-6">Enter the email address to invite a new user</p>
-                        <div className="space-y-4">
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
+                    <div className="bg-white rounded-3xl shadow-2xl p-8 w-full max-w-2xl animate-in fade-in zoom-in duration-200">
+                        <div className="flex justify-between items-start mb-6">
                             <div>
-                                <label className="text-sm font-medium text-gray-700 mb-2 block">Email Address</label>
-                                <Input
-                                    type="email"
-                                    placeholder="user@example.com"
-                                    value={newUserEmail}
-                                    onChange={(e) => setNewUserEmail(e.target.value)}
-                                    onKeyDown={(e) => e.key === "Enter" && createUser()}
-                                    className="h-11"
-                                />
+                                <h2 className="text-2xl font-bold text-gray-900 leading-tight">Add Team Members</h2>
+                                <p className="text-gray-500 mt-1">Search the organizational directory toprovision new accounts</p>
                             </div>
-                            <div className="flex justify-end gap-3 pt-4">
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => {
+                                    setIsCreateDialogOpen(false);
+                                    setSelectedUsers([]);
+                                }}
+                                className="rounded-full"
+                            >
+                                <X className="h-5 w-5" />
+                            </Button>
+                        </div>
+
+                        <div className="space-y-8">
+                            <div>
+                                <label className="text-sm font-bold text-gray-700 mb-3 block uppercase tracking-wider">Select Colleagues</label>
+                                <DirectorySelector
+                                    onSelectionChange={setSelectedUsers}
+                                    existingEmails={users.map(u => u.email)}
+                                />
+                                <div className="mt-4 flex items-center gap-2 text-xs text-gray-400">
+                                    <Search className="w-3 h-3" />
+                                    <span>Type at least 2 characters to search by name or email</span>
+                                </div>
+                            </div>
+
+                            <div className="bg-blue-50/50 rounded-2xl p-6 border border-blue-100/50">
+                                <div className="flex gap-4">
+                                    <div className="w-12 h-12 rounded-xl bg-blue-600 flex items-center justify-center flex-shrink-0">
+                                        <Mail className="w-6 h-6 text-white" />
+                                    </div>
+                                    <div>
+                                        <h4 className="font-bold text-gray-900">Automated Onboarding</h4>
+                                        <p className="text-sm text-gray-600 leading-relaxed mt-1">
+                                            Added users will receive a branded welcome email to initialize their profile and complete their skills assessment.
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="flex justify-end gap-3 pt-2">
                                 <Button
-                                    variant="outline"
+                                    variant="ghost"
                                     onClick={() => {
                                         setIsCreateDialogOpen(false);
-                                        setNewUserEmail("");
+                                        setSelectedUsers([]);
                                     }}
                                     disabled={creatingUser}
+                                    className="h-12 px-6 font-semibold"
                                 >
                                     Cancel
                                 </Button>
                                 <Button
-                                    onClick={createUser}
-                                    disabled={creatingUser}
-                                    className="bg-blue-600 hover:bg-blue-700"
+                                    onClick={createUsers}
+                                    disabled={creatingUser || selectedUsers.length === 0}
+                                    className="bg-blue-600 hover:bg-blue-700 h-12 px-8 font-bold shadow-lg shadow-blue-200 rounded-xl transition-all active:scale-95 disabled:opacity-50"
                                 >
                                     {creatingUser ? (
                                         <>
                                             <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                                            Creating...
+                                            Adding {selectedUsers.length} Users...
                                         </>
                                     ) : (
-                                        "Create User"
+                                        <>
+                                            <UserPlus className="w-4 h-4 mr-2" />
+                                            Add {selectedUsers.length > 0 ? `${selectedUsers.length} ` : ""}User{selectedUsers.length !== 1 ? 's' : ''}
+                                        </>
                                     )}
                                 </Button>
                             </div>
