@@ -98,7 +98,7 @@ ALTER TABLE user_certifications ENABLE ROW LEVEL SECURITY;
 
 -- Helper function to get user role (SECURITY DEFINER bypasses RLS)
 -- NOTE: Using public schema due to SQL Editor permissions
-CREATE OR REPLACE FUNCTION public.get_user_role(user_id UUID) 
+CREATE OR REPLACE FUNCTION public.get_user_role(user_id TEXT) 
 RETURNS TEXT AS $$
   SELECT role FROM public.user_profiles WHERE id = user_id;
 $$ LANGUAGE SQL SECURITY DEFINER STABLE;
@@ -109,7 +109,7 @@ DROP POLICY IF EXISTS "Profiles readable by self or admins" ON user_profiles;
 CREATE POLICY "Profiles readable by self or admins" ON user_profiles
 FOR SELECT USING (
   id = auth.uid() 
-  OR public.get_user_role(auth.uid()) = 'admin'
+  OR public.get_user_role(auth.uid()::TEXT) = 'admin'
   OR EXISTS (
     -- Managers can see their downline
     SELECT 1 FROM get_all_reports(auth.uid()::TEXT) r WHERE r.user_id = user_profiles.id
@@ -120,7 +120,7 @@ DROP POLICY IF EXISTS "Profiles updatable by self or admins" ON user_profiles;
 CREATE POLICY "Profiles updatable by self or admins" ON user_profiles
 FOR UPDATE USING (
   id = auth.uid() 
-  OR public.get_user_role(auth.uid()) = 'admin'
+  OR public.get_user_role(auth.uid()::TEXT) = 'admin'
 );
 
 DROP POLICY IF EXISTS "Profiles insert self" ON user_profiles;
@@ -134,14 +134,14 @@ FOR SELECT USING (auth.role() = 'authenticated');
 
 DROP POLICY IF EXISTS "Skills writable by admins" ON skill_catalog;
 CREATE POLICY "Skills writable by admins" ON skill_catalog
-FOR ALL USING (public.get_user_role(auth.uid()) = 'admin');
+FOR ALL USING (public.get_user_role(auth.uid()::TEXT) = 'admin');
 
 -- user_skills
 DROP POLICY IF EXISTS "User skills readable by owner or admins" ON user_skills;
 CREATE POLICY "User skills readable by owner or admins" ON user_skills
 FOR SELECT USING (
   user_id = auth.uid() 
-  OR public.get_user_role(auth.uid()) = 'admin'
+  OR public.get_user_role(auth.uid()::TEXT) = 'admin'
   OR EXISTS (
     -- Managers can see skills of their downline
     SELECT 1 FROM get_all_reports(auth.uid()::TEXT) r WHERE r.user_id = user_skills.user_id
@@ -161,7 +161,7 @@ DROP POLICY IF EXISTS "Certs readable by owner or admins" ON user_certifications
 CREATE POLICY "Certs readable by owner or admins" ON user_certifications
 FOR SELECT USING (
   user_id = auth.uid() 
-  OR public.get_user_role(auth.uid()) IN ('admin', 'manager')
+  OR public.get_user_role(auth.uid()::TEXT) IN ('admin', 'manager')
 );
 
 DROP POLICY IF EXISTS "Certs writable by owner" ON user_certifications;
