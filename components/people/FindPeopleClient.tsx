@@ -191,13 +191,11 @@ function SkillCriterionItem({
                                                 key={skill.id}
                                                 value={skill.name}
                                                 onSelect={() => {
-                                                    console.log("Skill selected via onSelect:", skill.name);
                                                     onUpdate({ skillId: skill.id });
                                                     setOpen(false);
                                                 }}
                                                 onPointerDown={(e) => {
                                                     // Fallback for interaction issues
-                                                    console.log("Skill selected via onPointerDown:", skill.name);
                                                     onUpdate({ skillId: skill.id });
                                                     setOpen(false);
                                                 }}
@@ -274,9 +272,7 @@ export function FindPeopleClient({ user }: FindPeopleClientProps) {
     const loadCatalog = async () => {
         setLoadingCatalog(true);
         try {
-            console.log("Loading skill catalog...");
             const data = await apiCall("/api/skills/catalog");
-            console.log(`Loaded ${data?.length || 0} skills`);
             setCatalog(data || []);
         } catch (error) {
             console.error("Failed to load catalog:", error);

@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import {
     Search, Filter, RefreshCcw, UserPlus, Trash2,
     Shield, UserCheck, Users as UsersIcon, Mail,
-    Crown, Loader2, X
+    Crown, Loader2, X, Eye
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { DirectorySelector } from "./DirectorySelector";
@@ -139,6 +139,34 @@ export function UsersClient({ currentUser }: UsersClientProps) {
     const handleRoleToggle = (userId: string, isAdmin: boolean) => {
         const nextRole: "admin" | "team_member" = isAdmin ? "team_member" : "admin";
         updateUser(userId, { role: nextRole });
+    };
+
+    const impersonateUser = async (userId: string, userName: string) => {
+        if (!confirm(`Start impersonation session as "${userName}"? You will be viewing the application as this user.`)) return;
+
+        setUpdatingIds(prev => new Set(prev).add(userId));
+        try {
+            const response = await fetch("/api/admin/impersonate", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ userId }),
+            });
+
+            if (!response.ok) throw new Error("Impersonation failed");
+
+            toast.success(`Now viewing as ${userName}`);
+
+            // Reload to activate impersonation
+            window.location.href = "/";
+        } catch (error) {
+            toast.error("Failed to start impersonation");
+            console.error(error);
+            setUpdatingIds(prev => {
+                const next = new Set(prev);
+                next.delete(userId);
+                return next;
+            });
+        }
     };
 
     const deleteUser = async (userId: string, userName: string) => {
@@ -415,7 +443,17 @@ export function UsersClient({ currentUser }: UsersClientProps) {
                                             </div>
                                         </td>
                                         <td className="px-6 py-5">
-                                            <div className="flex justify-center">
+                                            <div className="flex justify-center gap-2">
+                                                <Button
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    onClick={() => impersonateUser(user.id, user.name)}
+                                                    disabled={updatingIds.has(user.id) || user.id === currentUser.id}
+                                                    className="text-blue-600 hover:text-blue-700 hover:bg-blue-50 h-9 px-3"
+                                                    title="Impersonate user"
+                                                >
+                                                    <Eye className="w-4 h-4" />
+                                                </Button>
                                                 <Button
                                                     variant="ghost"
                                                     size="sm"

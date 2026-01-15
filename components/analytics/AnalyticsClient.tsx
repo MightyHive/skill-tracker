@@ -2,9 +2,6 @@
 
 import { useState, useEffect } from "react";
 import {
-    Card, CardContent, CardHeader, CardTitle
-} from "@/components/ui/card";
-import {
     BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell
 } from "recharts";
 import {
@@ -101,15 +98,32 @@ export function AnalyticsClient({ user }: AnalyticsClientProps) {
     ) || [];
     const maxCount = Math.max(...allCounts, 1);
 
+    // Calculate total unique people across all scorecards
+    const totalPeople = data?.scorecards?.experts?.peopleCount || 0;
+
     return (
         <>
-            <div className="space-y-8">
-                <div>
-                    <h1 className="text-3xl font-bold text-gray-900">Team Analytics</h1>
-                    <p className="text-gray-500">Manager insights into team skills and proficiency.</p>
+            <div className="space-y-10 py-2">
+                {/* Header Section */}
+                <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+                    <div className="space-y-2">
+                        <h1 className="text-4xl font-black text-[#0F172A] tracking-tight">Team Analytics</h1>
+                        <p className="text-lg text-[#64748B] font-medium leading-relaxed">Manager insights into team skills and proficiency</p>
+                    </div>
+
+                    {/* Team Members Scorecard */}
+                    <div className="flex items-center gap-4 bg-gradient-to-br from-blue-500 to-blue-600 p-6 rounded-2xl shadow-lg min-w-[240px]">
+                        <div className="w-14 h-14 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur-sm">
+                            <Users className="w-7 h-7 text-white" />
+                        </div>
+                        <div>
+                            <p className="text-white/80 text-xs font-bold uppercase tracking-wider">Team Members</p>
+                            <p className="text-4xl font-black text-white leading-none mt-1">{totalPeople}</p>
+                        </div>
+                    </div>
                 </div>
 
-                {/* Four Scorecards with Top 10 Bar Charts */}
+                {/* Stats Cards */}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                     {[
                         { key: "certified", label: "Certified Skills", icon: Shield, color: "orange" },
@@ -138,162 +152,166 @@ export function AnalyticsClient({ user }: AnalyticsClientProps) {
                         }[color];
 
                         return (
-                            <Card key={key} className="border-none shadow-sm">
-                                <CardContent className="p-5">
-                                    <div className="flex items-center gap-3 mb-4">
-                                        <div className={cn("p-2 rounded-lg", bgColor)}>
-                                            <Icon className={cn("w-5 h-5", textColor)} />
-                                        </div>
-                                        <div className="flex-1">
-                                            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">{label}</p>
-                                            <div className="flex items-baseline gap-2">
-                                                <span className="text-2xl font-black text-gray-900">{cardData?.count || 0}</span>
-                                                <span className="text-sm font-medium text-gray-500">({cardData?.peopleCount || 0} people)</span>
-                                            </div>
+                            <div key={key} className="bg-white p-8 rounded-3xl border border-gray-100 shadow-sm hover:shadow-md transition-all duration-300 group">
+                                <div className="flex items-center gap-5 mb-4">
+                                    <div className={cn("w-14 h-14 rounded-2xl flex items-center justify-center transition-transform group-hover:scale-110 duration-300", bgColor)}>
+                                        <Icon className={cn("w-7 h-7", textColor)} />
+                                    </div>
+                                    <div className="flex-1">
+                                        <p className="text-sm font-bold text-[#64748B] uppercase tracking-wider">{label}</p>
+                                        <div className="flex items-baseline gap-2 mt-1">
+                                            <span className="text-3xl font-black text-[#0F172A]">{cardData?.count || 0}</span>
+                                            <span className="text-sm font-medium text-[#64748B]">({cardData?.peopleCount || 0} people)</span>
                                         </div>
                                     </div>
+                                </div>
 
-                                    {/* Separator */}
-                                    <div className="border-t border-gray-100 my-3" />
+                                {/* Separator */}
+                                <div className="border-t border-gray-100 my-4" />
 
-                                    {/* Top 10 Bar Chart */}
-                                    <div className="h-32">
-                                        {cardData?.top10 && cardData.top10.length > 0 ? (
-                                            <ResponsiveContainer width="100%" height="100%">
-                                                <BarChart data={cardData.top10} layout="vertical" margin={{ top: 0, right: 0, bottom: 0, left: 0 }}>
-                                                    <XAxis type="number" hide />
-                                                    <YAxis type="category" dataKey="skill" hide />
-                                                    <Tooltip
-                                                        cursor={false}
-                                                        contentStyle={{ fontSize: "11px", borderRadius: "6px", border: "none", boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.1)" }}
-                                                    />
-                                                    <Bar dataKey="count" radius={[0, 4, 4, 0]} barSize={8}>
-                                                        {cardData.top10.map((entry: any, index: number) => (
-                                                            <Cell key={`cell-${index}`} fill={barColor} opacity={1 - (index * 0.07)} />
-                                                        ))}
-                                                    </Bar>
-                                                </BarChart>
-                                            </ResponsiveContainer>
-                                        ) : (
-                                            <div className="h-full flex items-center justify-center text-xs text-gray-400">
-                                                No data yet
-                                            </div>
-                                        )}
-                                    </div>
-                                </CardContent>
-                            </Card>
+                                {/* Top 10 Bar Chart */}
+                                <div className="h-32">
+                                    {cardData?.top10 && cardData.top10.length > 0 ? (
+                                        <ResponsiveContainer width="100%" height="100%">
+                                            <BarChart data={cardData.top10} layout="vertical" margin={{ top: 0, right: 0, bottom: 0, left: 0 }}>
+                                                <XAxis type="number" hide />
+                                                <YAxis type="category" dataKey="skill" hide />
+                                                <Tooltip
+                                                    cursor={false}
+                                                    contentStyle={{ fontSize: "11px", borderRadius: "6px", border: "none", boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.1)" }}
+                                                />
+                                                <Bar dataKey="count" radius={[0, 4, 4, 0]} barSize={8}>
+                                                    {cardData.top10.map((entry: any, index: number) => (
+                                                        <Cell key={`cell-${index}`} fill={barColor} opacity={1 - (index * 0.07)} />
+                                                    ))}
+                                                </Bar>
+                                            </BarChart>
+                                        </ResponsiveContainer>
+                                    ) : (
+                                        <div className="h-full flex items-center justify-center text-xs text-gray-400">
+                                            No data yet
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
                         );
                     })}
                 </div>
 
                 {/* Skill Matrix Table */}
-                <Card className="border-none shadow-sm">
-                    <CardHeader>
-                        <CardTitle>Skills Matrix</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <div className="space-y-4">
-                            {data?.skillMatrix?.map((category: any) => {
-                                const isExpanded = expandedCategories.has(category.category);
-                                return (
-                                    <div key={category.category} className="border border-gray-200 rounded-lg overflow-hidden">
-                                        {/* Category Header */}
-                                        <button
-                                            onClick={() => toggleCategory(category.category)}
-                                            className="w-full flex items-center justify-between p-4 bg-gray-50 hover:bg-gray-100 transition-colors"
-                                        >
-                                            <div className="flex items-center gap-3">
-                                                {isExpanded ? (
-                                                    <ChevronDown className="w-5 h-5 text-gray-600" />
-                                                ) : (
-                                                    <ChevronRight className="w-5 h-5 text-gray-600" />
-                                                )}
-                                                <h3 className="text-lg font-bold text-gray-900">{category.category}</h3>
-                                                <span className="text-sm text-gray-500">({category.skills.length} skills)</span>
-                                            </div>
-                                        </button>
+                <div className="space-y-6">
+                    <div className="space-y-2">
+                        <h2 className="text-2xl font-black text-[#0F172A]">Skills Matrix</h2>
+                        <p className="text-[#64748B] font-medium">Detailed breakdown of team proficiency across all skills</p>
+                    </div>
 
-                                        {/* Skills Table */}
-                                        {isExpanded && (
-                                            <div className="overflow-x-auto">
-                                                <table className="w-full">
-                                                    <thead>
-                                                        <tr className="border-b border-gray-200 bg-white">
-                                                            <th className="text-left p-3 text-xs font-semibold text-gray-600 uppercase">Skill</th>
-                                                            <th className="text-center p-3 text-xs font-semibold text-gray-600 uppercase">Expert</th>
-                                                            <th className="text-center p-3 text-xs font-semibold text-gray-600 uppercase">Advanced</th>
-                                                            <th className="text-center p-3 text-xs font-semibold text-gray-600 uppercase">Want to Learn</th>
-                                                            <th className="text-center p-3 text-xs font-semibold text-gray-600 uppercase">Certified</th>
-                                                        </tr>
-                                                    </thead>
-                                                    <tbody>
-                                                        {category.skills.map((skill: any) => (
-                                                            <tr key={skill.skillId} className="border-b border-gray-100 hover:bg-gray-50">
-                                                                <td className="p-3 font-medium text-sm text-gray-900">{skill.name}</td>
-                                                                <td className="p-3 text-center">
-                                                                    <button
-                                                                        onClick={() => skill.users.expert.length > 0 && openDrawer(skill.users.expert, `${skill.name} - Experts`)}
-                                                                        disabled={skill.expert_count === 0}
-                                                                        className={cn(
-                                                                            "px-3 py-1 rounded-md text-sm font-semibold transition-all",
-                                                                            getHeatmapColor(skill.expert_count, maxCount),
-                                                                            skill.expert_count > 0 && "cursor-pointer hover:ring-2 hover:ring-blue-400"
-                                                                        )}
-                                                                    >
-                                                                        {skill.expert_count}
-                                                                    </button>
-                                                                </td>
-                                                                <td className="p-3 text-center">
-                                                                    <button
-                                                                        onClick={() => skill.users.advanced.length > 0 && openDrawer(skill.users.advanced, `${skill.name} - Advanced`)}
-                                                                        disabled={skill.advanced_count === 0}
-                                                                        className={cn(
-                                                                            "px-3 py-1 rounded-md text-sm font-semibold transition-all",
-                                                                            getHeatmapColor(skill.advanced_count, maxCount),
-                                                                            skill.advanced_count > 0 && "cursor-pointer hover:ring-2 hover:ring-blue-400"
-                                                                        )}
-                                                                    >
-                                                                        {skill.advanced_count}
-                                                                    </button>
-                                                                </td>
-                                                                <td className="p-3 text-center">
-                                                                    <button
-                                                                        onClick={() => skill.users.wantToLearn.length > 0 && openDrawer(skill.users.wantToLearn, `${skill.name} - Want to Learn`)}
-                                                                        disabled={skill.want_to_learn_count === 0}
-                                                                        className={cn(
-                                                                            "px-3 py-1 rounded-md text-sm font-semibold transition-all",
-                                                                            getHeatmapColor(skill.want_to_learn_count, maxCount),
-                                                                            skill.want_to_learn_count > 0 && "cursor-pointer hover:ring-2 hover:ring-blue-400"
-                                                                        )}
-                                                                    >
-                                                                        {skill.want_to_learn_count}
-                                                                    </button>
-                                                                </td>
-                                                                <td className="p-3 text-center">
-                                                                    <button
-                                                                        onClick={() => skill.users.certified.length > 0 && openDrawer(skill.users.certified, `${skill.name} - Certified`)}
-                                                                        disabled={skill.certified_count === 0}
-                                                                        className={cn(
-                                                                            "px-3 py-1 rounded-md text-sm font-semibold transition-all",
-                                                                            getHeatmapColor(skill.certified_count, maxCount),
-                                                                            skill.certified_count > 0 && "cursor-pointer hover:ring-2 hover:ring-blue-400"
-                                                                        )}
-                                                                    >
-                                                                        {skill.certified_count}
-                                                                    </button>
-                                                                </td>
-                                                            </tr>
-                                                        ))}
-                                                    </tbody>
-                                                </table>
+                    <div className="space-y-6">
+                        {data?.skillMatrix?.map((category: any) => {
+                            const isExpanded = expandedCategories.has(category.category);
+                            return (
+                                <div key={category.category} className="border-none bg-white rounded-3xl overflow-hidden shadow-sm hover:shadow-md transition-all duration-300">
+                                    {/* Category Header */}
+                                    <button
+                                        onClick={() => toggleCategory(category.category)}
+                                        className="w-full flex items-center justify-between px-8 py-8 hover:no-underline group"
+                                    >
+                                        <div className="flex items-center gap-5">
+                                            <div className="w-12 h-12 bg-gray-50 rounded-2xl flex items-center justify-center text-blue-600 border border-gray-100 group-hover:bg-blue-50 group-hover:border-blue-100 transition-colors">
+                                                {isExpanded ? (
+                                                    <ChevronDown className="w-6 h-6" />
+                                                ) : (
+                                                    <ChevronRight className="w-6 h-6" />
+                                                )}
                                             </div>
-                                        )}
-                                    </div>
-                                );
-                            })}
-                        </div>
-                    </CardContent>
-                </Card>
+                                            <div className="flex items-center gap-3">
+                                                <h3 className="text-2xl font-black text-[#0F172A] leading-none">{category.category}</h3>
+                                                <span className="bg-[#F1F5F9] text-[#64748B] text-[10px] font-black px-2.5 py-1 rounded-lg uppercase tracking-wider">
+                                                    {category.skills.length} skills
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </button>
+
+                                    {/* Skills Table */}
+                                    {isExpanded && (
+                                        <div className="overflow-x-auto">
+                                            <table className="w-full">
+                                                <thead>
+                                                    <tr className="border-b border-gray-200 bg-white">
+                                                        <th className="text-left p-3 text-xs font-semibold text-gray-600 uppercase">Skill</th>
+                                                        <th className="text-center p-3 text-xs font-semibold text-gray-600 uppercase">Expert</th>
+                                                        <th className="text-center p-3 text-xs font-semibold text-gray-600 uppercase">Advanced</th>
+                                                        <th className="text-center p-3 text-xs font-semibold text-gray-600 uppercase">Want to Learn</th>
+                                                        <th className="text-center p-3 text-xs font-semibold text-gray-600 uppercase">Certified</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {category.skills.map((skill: any) => (
+                                                        <tr key={skill.skillId} className="border-b border-gray-100 hover:bg-gray-50">
+                                                            <td className="p-3 font-medium text-sm text-gray-900">{skill.name}</td>
+                                                            <td className="p-3 text-center">
+                                                                <button
+                                                                    onClick={() => skill.users.expert.length > 0 && openDrawer(skill.users.expert, `${skill.name} - Experts`)}
+                                                                    disabled={skill.expert_count === 0}
+                                                                    className={cn(
+                                                                        "px-3 py-1 rounded-md text-sm font-semibold transition-all",
+                                                                        getHeatmapColor(skill.expert_count, maxCount),
+                                                                        skill.expert_count > 0 && "cursor-pointer hover:ring-2 hover:ring-blue-400"
+                                                                    )}
+                                                                >
+                                                                    {skill.expert_count}
+                                                                </button>
+                                                            </td>
+                                                            <td className="p-3 text-center">
+                                                                <button
+                                                                    onClick={() => skill.users.advanced.length > 0 && openDrawer(skill.users.advanced, `${skill.name} - Advanced`)}
+                                                                    disabled={skill.advanced_count === 0}
+                                                                    className={cn(
+                                                                        "px-3 py-1 rounded-md text-sm font-semibold transition-all",
+                                                                        getHeatmapColor(skill.advanced_count, maxCount),
+                                                                        skill.advanced_count > 0 && "cursor-pointer hover:ring-2 hover:ring-blue-400"
+                                                                    )}
+                                                                >
+                                                                    {skill.advanced_count}
+                                                                </button>
+                                                            </td>
+                                                            <td className="p-3 text-center">
+                                                                <button
+                                                                    onClick={() => skill.users.wantToLearn.length > 0 && openDrawer(skill.users.wantToLearn, `${skill.name} - Want to Learn`)}
+                                                                    disabled={skill.want_to_learn_count === 0}
+                                                                    className={cn(
+                                                                        "px-3 py-1 rounded-md text-sm font-semibold transition-all",
+                                                                        getHeatmapColor(skill.want_to_learn_count, maxCount),
+                                                                        skill.want_to_learn_count > 0 && "cursor-pointer hover:ring-2 hover:ring-blue-400"
+                                                                    )}
+                                                                >
+                                                                    {skill.want_to_learn_count}
+                                                                </button>
+                                                            </td>
+                                                            <td className="p-3 text-center">
+                                                                <button
+                                                                    onClick={() => skill.users.certified.length > 0 && openDrawer(skill.users.certified, `${skill.name} - Certified`)}
+                                                                    disabled={skill.certified_count === 0}
+                                                                    className={cn(
+                                                                        "px-3 py-1 rounded-md text-sm font-semibold transition-all",
+                                                                        getHeatmapColor(skill.certified_count, maxCount),
+                                                                        skill.certified_count > 0 && "cursor-pointer hover:ring-2 hover:ring-blue-400"
+                                                                    )}
+                                                                >
+                                                                    {skill.certified_count}
+                                                                </button>
+                                                            </td>
+                                                        </tr>
+                                                    ))}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    )}
+                                </div>
+                            );
+                        })}
+                    </div>
+                </div>
             </div>
 
             {/* People Repository Drawer */}
@@ -321,32 +339,31 @@ export function AnalyticsClient({ user }: AnalyticsClientProps) {
                         {/* People List */}
                         <div className="flex-1 overflow-y-auto p-6 space-y-3">
                             {drawerPeople.map((person) => (
-                                <Card key={person.id} className="border border-gray-200 shadow-none hover:shadow-md transition-all">
-                                    <CardContent className="p-4">
-                                        <div className="flex items-start justify-between gap-3">
-                                            <div className="flex-1 min-w-0">
-                                                <h4 className="font-semibold text-sm text-gray-900 truncate">{person.name}</h4>
-                                                <p className="text-xs text-gray-500 truncate">{person.title || 'Team Member'}</p>
-                                                <div className="flex items-center gap-1.5 mt-2 text-gray-600">
-                                                    <Mail className="w-3 h-3" />
-                                                    <span className="text-xs truncate">{person.email}</span>
-                                                </div>
+                                <div key={person.id} className="border border-gray-200 shadow-none hover:shadow-md transition-all rounded-xl bg-white p-4">
+                                    <div className="flex items-start justify-between gap-3">
+                                        <div className="flex-1 min-w-0">
+                                            <h4 className="font-semibold text-sm text-gray-900 truncate">{person.name}</h4>
+                                            <p className="text-xs text-gray-500 truncate">{person.title || 'Team Member'}</p>
+                                            <div className="flex items-center gap-1.5 mt-2 text-gray-600">
+                                                <Mail className="w-3 h-3" />
+                                                <span className="text-xs truncate">{person.email}</span>
                                             </div>
-                                            <SlackButton
-                                                email={person.email}
-                                                slackId={person.slack_id}
-                                                name={person.name}
-                                                size="icon"
-                                                showLabel={false}
-                                            />
                                         </div>
-                                    </CardContent>
-                                </Card>
+                                        <SlackButton
+                                            email={person.email}
+                                            slackId={person.slack_id}
+                                            name={person.name}
+                                            size="icon"
+                                            showLabel={false}
+                                        />
+                                    </div>
+                                </div>
                             ))}
                         </div>
                     </div>
                 </div>
-            )}
+            )
+            }
         </>
     );
 }

@@ -2,8 +2,6 @@ import { createClient } from '@supabase/supabase-js';
 import * as dotenv from 'dotenv';
 import * as path from 'path';
 
-// Bypass SSL certificate validation for development
-process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
 
 // Load environment variables from .env.local
 dotenv.config({ path: path.join(__dirname, '..', '.env.local') });

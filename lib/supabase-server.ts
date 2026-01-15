@@ -27,11 +27,40 @@ export async function createClient() {
 
 export async function getUserSession() {
     const supabase = await createClient();
+    const cookieStore = await cookies();
+
     try {
         const { data: { user }, error } = await supabase.auth.getUser();
         if (error || !user) return null;
 
-        // Fetch role from profile
+        // Check if admin is impersonating another user
+        const impersonatedUserId = cookieStore.get("impersonated_user_id")?.value;
+        const actualAdminId = cookieStore.get("actual_admin_id")?.value;
+
+        // If impersonating, return the impersonated user's data
+        if (impersonatedUserId && actualAdminId && user.id === actualAdminId) {
+            const { data: impersonatedProfile } = await supabase
+                .from("user_profiles")
+                .select("*")
+                .eq("id", impersonatedUserId)
+                .single();
+
+            if (impersonatedProfile) {
+                return {
+                    user: {
+                        id: impersonatedProfile.id,
+                        email: impersonatedProfile.email,
+                        name: impersonatedProfile.name,
+                        image: impersonatedProfile.image,
+                        role: impersonatedProfile.role
+                    },
+                    isImpersonating: true,
+                    actualAdminId: actualAdminId
+                };
+            }
+        }
+
+        // Normal flow: Fetch role from profile
         const { data: profile } = await supabase
             .from("user_profiles")
             .select("role")
@@ -45,10 +74,41 @@ export async function getUserSession() {
                 name: user.user_metadata?.name || user.email?.split("@")[0] || "User",
                 image: user.user_metadata?.avatar_url || user.user_metadata?.picture,
                 role: profile?.role || "team_member"
-            }
+            },
+            isImpersonating: false
         };
     } catch (error) {
         return null;
     }
 }
 
+// Get the actual admin's session (used for audit logging when impersonating)
+export async function getActualAdminSession() {
+    const supabase = await createClient();
+    const cookieStore = await cookies();
+    const actualAdminId = cookieStore.get("actual_admin_id")?.value;
+
+    if (!actualAdminId) return null;
+
+    try {
+        const { data: profile } = await supabase
+            .from("user_profiles")
+            .select("*")
+            .eq("id", actualAdminId)
+            .single();
+
+        if (profile) {
+            return {
+                id: profile.id,
+                email: profile.email,
+                name: profile.name,
+                image: profile.image,
+                role: profile.role
+            };
+        }
+    } catch (error) {
+        return null;
+    }
+
+    return null;
+}

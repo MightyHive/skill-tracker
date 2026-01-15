@@ -31,18 +31,19 @@ export function DashboardNav({ user }: DashboardNavProps) {
         { id: "/profile", label: "Profile", icon: UserCircle2 },
         { id: "/skills", label: "Skills", icon: Award },
         { id: "/certifications", label: "Certifications", icon: Shield },
+        // Manager and Admin pages
         ...(isManagerOrAdmin
             ? [
                 { id: "/analytics", label: "Analytics", icon: BarChart3 },
-                { id: "/cockpit", label: "Cockpit", icon: Gauge }
+                { id: "/cockpit", label: "Cockpit", icon: Gauge },
+                { id: "/admin", label: "Skill Management", icon: Settings }
             ]
             : []),
         { id: "/find-people", label: "Find People", icon: Users },
-        // Only show admin-only pages when in admin view mode
+        // Only show Users page when in admin view mode
         ...(isAdmin && !isManagerView
             ? [
-                { id: "/users", label: "Users", icon: Users },
-                { id: "/admin", label: "Skill Management", icon: Settings }
+                { id: "/users", label: "Users", icon: Users }
             ]
             : []),
     ];
