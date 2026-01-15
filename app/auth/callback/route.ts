@@ -9,6 +9,9 @@ export async function GET(request: NextRequest) {
     const errorParam = requestUrl.searchParams.get("error");
     const errorDescription = requestUrl.searchParams.get("error_description");
 
+    // Use the origin from the request headers to avoid localhost issues in production
+    const origin = request.headers.get("origin") || requestUrl.origin;
+
     console.log("Auth Callback Hit:", request.url);
     if (errorParam) {
         console.error("Auth Callback Error Param:", errorParam, errorDescription);
@@ -18,7 +21,7 @@ export async function GET(request: NextRequest) {
     }
 
     if (code) {
-        const cookieStore = cookies();
+        const cookieStore = await cookies(); // Await for Next.js 15 compatibility
         const supabase = createServerClient(
             process.env.NEXT_PUBLIC_SUPABASE_URL!,
             process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
@@ -33,7 +36,7 @@ export async function GET(request: NextRequest) {
                                 cookieStore.set(name, value, options);
                             });
                         } catch {
-                            // Ignored
+                            // Ignored in middleware context
                         }
                     },
                 },
@@ -42,12 +45,15 @@ export async function GET(request: NextRequest) {
 
         const { error } = await supabase.auth.exchangeCodeForSession(code);
         if (!error) {
-            return NextResponse.redirect(`${requestUrl.origin}${next}`);
+            // Force an absolute redirect to prevent localhost issues
+            const redirectUrl = `${origin}${next}`;
+            console.log("Auth Callback Success, redirecting to:", redirectUrl);
+            return NextResponse.redirect(redirectUrl);
         } else {
             console.error("Auth Callback Error:", error);
         }
     }
 
     // Return the user to an error page with instructions
-    return NextResponse.redirect(`${requestUrl.origin}/login?error=auth`);
+    return NextResponse.redirect(`${origin}/login?error=auth`);
 }

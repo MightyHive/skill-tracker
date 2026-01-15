@@ -1,11 +1,10 @@
-import { createServerClient, type CookieOptions } from "@supabase/ssr";
+import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 export async function middleware(request: NextRequest) {
-    let response = NextResponse.next({
-        request: {
-            headers: request.headers,
-        },
+    // Create a response object that we'll use to set cookies
+    let supabaseResponse = NextResponse.next({
+        request,
     });
 
     const supabase = createServerClient(
@@ -17,49 +16,58 @@ export async function middleware(request: NextRequest) {
                     return request.cookies.getAll();
                 },
                 setAll(cookiesToSet) {
-                    cookiesToSet.forEach(({ name, value, options }) => {
-                        request.cookies.set(name, value);
+                    // Set cookies on the request for incoming requests
+                    cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
+
+                    // Update the supabaseResponse to include the new cookies
+                    supabaseResponse = NextResponse.next({
+                        request,
                     });
-                    response = NextResponse.next({
-                        request: {
-                            headers: request.headers,
-                        },
-                    });
-                    cookiesToSet.forEach(({ name, value, options }) => {
-                        response.cookies.set(name, value, options);
-                    });
+
+                    // Set cookies on the response for outgoing responses
+                    cookiesToSet.forEach(({ name, value, options }) =>
+                        supabaseResponse.cookies.set(name, value, options)
+                    );
                 },
             },
         }
     );
 
-    // Refreshing the session cookie is required for the Server Components
-    // to function correctly.
-    const { data: { user }, error } = await supabase.auth.getUser();
+    // IMPORTANT: Use getUser() instead of getSession() to ensure server-side validation
+    // This prevents token tampering and ensures a fresh check with the auth server
+    const {
+        data: { user },
+    } = await supabase.auth.getUser();
 
-    // Loop prevention: If user is not logged in and not on a public path, redirect to login
-    if (!user && !request.nextUrl.pathname.startsWith("/login") && !request.nextUrl.pathname.startsWith("/auth")) {
-        // Exclude public assets
-        if (!request.nextUrl.pathname.startsWith("/_next") && !request.nextUrl.pathname.startsWith("/static")) {
-            return NextResponse.redirect(new URL("/login", request.url));
-        }
+    // Public paths that don't require authentication
+    const isPublicPath =
+        request.nextUrl.pathname.startsWith("/login") ||
+        request.nextUrl.pathname.startsWith("/auth") ||
+        request.nextUrl.pathname.startsWith("/_next") ||
+        request.nextUrl.pathname.startsWith("/static") ||
+        request.nextUrl.pathname.match(/\.(svg|png|jpg|jpeg|gif|webp|ico)$/);
+
+    // Redirect to login if not authenticated and trying to access protected routes
+    if (!user && !isPublicPath) {
+        const redirectUrl = new URL("/login", request.url);
+        return NextResponse.redirect(redirectUrl);
     }
 
-    // If user is logged in and on login page, redirect to home
-    if (user && request.nextUrl.pathname.startsWith("/login")) {
-        const url = request.nextUrl.clone()
-        url.pathname = '/'
-        const newResponse = NextResponse.redirect(url)
+    // Redirect to home if authenticated and trying to access login page
+    if (user && request.nextUrl.pathname === "/login") {
+        const redirectUrl = new URL("/", request.url);
+        const redirectResponse = NextResponse.redirect(redirectUrl);
 
-        // Copy cookies from Supabase response (which were set in setAll calls)
-        response.cookies.getAll().forEach((cookie) => {
-            newResponse.cookies.set(cookie.name, cookie.value, cookie)
-        })
+        // Ensure cookies are transferred to the redirect response
+        supabaseResponse.cookies.getAll().forEach((cookie) => {
+            redirectResponse.cookies.set(cookie.name, cookie.value, cookie);
+        });
 
-        return newResponse
+        return redirectResponse;
     }
 
-    return response;
+    // Return response with updated cookies
+    return supabaseResponse;
 }
 
 export const config = {
