@@ -19,7 +19,7 @@ DROP POLICY IF EXISTS "Profiles insert self" ON user_profiles;
 -- Recreate with fixed logic
 CREATE POLICY "Profiles readable by self or admins" ON user_profiles
 FOR SELECT USING (
-  id = auth.uid() 
+  id = auth.uid()::TEXT 
   OR public.get_user_role(auth.uid()::TEXT) = 'admin'
   OR EXISTS (
     -- Managers can see their downline
@@ -29,12 +29,12 @@ FOR SELECT USING (
 
 CREATE POLICY "Profiles updatable by self or admins" ON user_profiles
 FOR UPDATE USING (
-  id = auth.uid() 
+  id = auth.uid()::TEXT 
   OR public.get_user_role(auth.uid()::TEXT) = 'admin'
 );
 
 CREATE POLICY "Profiles insert self" ON user_profiles
-FOR INSERT WITH CHECK (id = auth.uid());
+FOR INSERT WITH CHECK (id = auth.uid()::TEXT);
 
 -- Step 3: Update skill_catalog policies
 DROP POLICY IF EXISTS "Skills writable by admins" ON skill_catalog;
@@ -45,7 +45,7 @@ FOR ALL USING (public.get_user_role(auth.uid()::TEXT) = 'admin');
 DROP POLICY IF EXISTS "User skills readable by owner or admins" ON user_skills;
 CREATE POLICY "User skills readable by owner or admins" ON user_skills
 FOR SELECT USING (
-  user_id = auth.uid() 
+  user_id = auth.uid()::TEXT 
   OR public.get_user_role(auth.uid()::TEXT) = 'admin'
   OR EXISTS (
     -- Managers can see skills of their downline
@@ -57,7 +57,7 @@ FOR SELECT USING (
 DROP POLICY IF EXISTS "Certs readable by owner or admins" ON user_certifications;
 CREATE POLICY "Certs readable by owner or admins" ON user_certifications
 FOR SELECT USING (
-  user_id = auth.uid() 
+  user_id = auth.uid()::TEXT 
   OR public.get_user_role(auth.uid()::TEXT) IN ('admin', 'manager')
 );
 

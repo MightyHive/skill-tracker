@@ -108,7 +108,7 @@ $$ LANGUAGE SQL SECURITY DEFINER STABLE;
 DROP POLICY IF EXISTS "Profiles readable by self or admins" ON user_profiles;
 CREATE POLICY "Profiles readable by self or admins" ON user_profiles
 FOR SELECT USING (
-  id = auth.uid() 
+  id = auth.uid()::TEXT 
   OR public.get_user_role(auth.uid()::TEXT) = 'admin'
   OR EXISTS (
     -- Managers can see their downline
@@ -119,13 +119,13 @@ FOR SELECT USING (
 DROP POLICY IF EXISTS "Profiles updatable by self or admins" ON user_profiles;
 CREATE POLICY "Profiles updatable by self or admins" ON user_profiles
 FOR UPDATE USING (
-  id = auth.uid() 
+  id = auth.uid()::TEXT 
   OR public.get_user_role(auth.uid()::TEXT) = 'admin'
 );
 
 DROP POLICY IF EXISTS "Profiles insert self" ON user_profiles;
 CREATE POLICY "Profiles insert self" ON user_profiles
-FOR INSERT WITH CHECK (id = auth.uid());
+FOR INSERT WITH CHECK (id = auth.uid()::TEXT);
 
 -- skill_catalog
 DROP POLICY IF EXISTS "Skills readable by authenticated" ON skill_catalog;
@@ -140,7 +140,7 @@ FOR ALL USING (public.get_user_role(auth.uid()::TEXT) = 'admin');
 DROP POLICY IF EXISTS "User skills readable by owner or admins" ON user_skills;
 CREATE POLICY "User skills readable by owner or admins" ON user_skills
 FOR SELECT USING (
-  user_id = auth.uid() 
+  user_id = auth.uid()::TEXT 
   OR public.get_user_role(auth.uid()::TEXT) = 'admin'
   OR EXISTS (
     -- Managers can see skills of their downline
@@ -150,24 +150,24 @@ FOR SELECT USING (
 
 DROP POLICY IF EXISTS "User skills writable by owner" ON user_skills;
 CREATE POLICY "User skills writable by owner" ON user_skills
-FOR INSERT WITH CHECK (user_id = auth.uid());
+FOR INSERT WITH CHECK (user_id = auth.uid()::TEXT);
 
 DROP POLICY IF EXISTS "User skills updatable by owner" ON user_skills;
 CREATE POLICY "User skills updatable by owner" ON user_skills
-FOR UPDATE USING (user_id = auth.uid());
+FOR UPDATE USING (user_id = auth.uid()::TEXT);
 
 -- user_certifications
 DROP POLICY IF EXISTS "Certs readable by owner or admins" ON user_certifications;
 CREATE POLICY "Certs readable by owner or admins" ON user_certifications
 FOR SELECT USING (
-  user_id = auth.uid() 
+  user_id = auth.uid()::TEXT 
   OR public.get_user_role(auth.uid()::TEXT) IN ('admin', 'manager')
 );
 
 DROP POLICY IF EXISTS "Certs writable by owner" ON user_certifications;
 CREATE POLICY "Certs writable by owner" ON user_certifications
-FOR INSERT WITH CHECK (user_id = auth.uid());
+FOR INSERT WITH CHECK (user_id = auth.uid()::TEXT);
 
 DROP POLICY IF EXISTS "Certs updatable by owner" ON user_certifications;
 CREATE POLICY "Certs updatable by owner" ON user_certifications
-FOR UPDATE USING (user_id = auth.uid());
+FOR UPDATE USING (user_id = auth.uid()::TEXT);
