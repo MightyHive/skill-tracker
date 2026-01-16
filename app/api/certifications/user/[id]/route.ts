@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient, getUserSession } from "@/lib/supabase-server";
+import { handleApiError } from "@/lib/utils";
 
 export const dynamic = 'force-dynamic';
 
@@ -106,13 +107,13 @@ export async function POST(
         }
 
         return NextResponse.json(data);
-    } catch (error: any) {
+    } catch (error) {
+        const { message, status } = handleApiError(error);
         return new NextResponse(JSON.stringify({
             error: 'Server error',
-            message: error.message,
-            stack: error.stack
+            message,
         }), {
-            status: 500,
+            status,
             headers: { 'Content-Type': 'application/json' }
         });
     }

@@ -149,3 +149,86 @@ export interface SkillImportData {
     category: string;
     description?: string;
 }
+
+// Enhanced User Skill Types with Details
+export interface UserSkillWithDetails {
+    skill_id: string;
+    user_id: string;
+    proficiency: 1 | 2 | 3 | 4 | null;
+    want_to_learn: boolean;
+    has_cert: boolean;
+    user: {
+        id: string;
+        name: string;
+        email: string;
+        image?: string;
+    };
+}
+
+// Proficiency Level Groups
+export interface ProficiencyLevels {
+    expert: UserSkillWithDetails[];      // Proficiency 4
+    advanced: UserSkillWithDetails[];    // Proficiency 3
+    intermediate: UserSkillWithDetails[]; // Proficiency 2
+    beginner: UserSkillWithDetails[];    // Proficiency 1
+    wantToLearn: UserSkillWithDetails[]; // want_to_learn = true
+    certified: UserSkillWithDetails[];   // has_cert = true
+}
+
+// Enhanced Analytics Types
+export interface DetailedSkillAnalytics {
+    skill: SkillCatalog;
+    totalUsers: number;
+    proficiencyLevels: ProficiencyLevels;
+}
+
+export interface TeamSkillAnalytics {
+    teams: Array<{
+        team: string;
+        memberCount: number;
+        skillsCoverage: number;
+    }>;
+    skillsAnalytics: DetailedSkillAnalytics[];
+    categoryCounts: Record<string, number>;
+}
+
+// Upload Types
+export interface UploadResponse {
+    publicUrl: string;
+    path: string;
+}
+
+// Directory Search Types
+export interface DirectoryUser {
+    id: string;
+    name: string;
+    email: string;
+    title?: string;
+    department?: string;
+}
+
+// Impersonation Types
+export interface ImpersonationSession {
+    user: User;
+    isImpersonating: boolean;
+    actualAdminId?: string;
+    isAdminImpersonating?: boolean;
+}
+
+// Certification with Details
+export interface CertificationWithSkill extends Certification {
+    skill_catalog?: {
+        name: string;
+        category: string;
+    };
+}
+
+// Region Type
+export type Region = "NAMER" | "EMEA" | "LATAM" | "APAC";
+
+// Stat Card Types
+export interface RegionalStats {
+    region: Region;
+    count: number;
+    percentage: number;
+}

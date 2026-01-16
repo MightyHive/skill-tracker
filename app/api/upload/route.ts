@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient, getUserSession } from "@/lib/supabase-server";
+import { handleApiError } from "@/lib/utils";
 
 export const dynamic = 'force-dynamic';
 
@@ -23,15 +24,15 @@ export async function POST(request: Request) {
         const fileName = `${session.user.id}/${Date.now()}.${fileExt}`;
         const filePath = `${fileName}`;
 
-        const { data, error } = await supabase.storage
+        const { error: uploadError } = await supabase.storage
             .from(bucket)
             .upload(filePath, file, {
                 cacheControl: "3600",
                 upsert: true,
             });
 
-        if (error) {
-            return new NextResponse(error.message, { status: 500 });
+        if (uploadError) {
+            return new NextResponse(uploadError.message, { status: 500 });
         }
 
         const { data: { publicUrl } } = supabase.storage
@@ -39,7 +40,8 @@ export async function POST(request: Request) {
             .getPublicUrl(filePath);
 
         return NextResponse.json({ url: publicUrl, path: filePath });
-    } catch (error: any) {
-        return new NextResponse(error.message, { status: 500 });
+    } catch (error) {
+        const { message, status } = handleApiError(error);
+        return new NextResponse(message, { status });
     }
 }

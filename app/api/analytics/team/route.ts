@@ -1,8 +1,36 @@
 import { NextResponse } from "next/server";
 import { createClient, getUserSession } from "@/lib/supabase-server";
 import { getManagerDownline } from "@/lib/hierarchy";
+import { handleApiError } from "@/lib/utils";
 
 export const dynamic = 'force-dynamic';
+
+// TypeScript interfaces for Supabase query results
+interface UserSkillQueryResult {
+    skill_id: string;
+    user_id: string;
+    proficiency: number | null;
+    want_to_learn: boolean;
+    has_cert: boolean;
+    skill_catalog: {
+        id: string;
+        name: string;
+        category: string;
+    } | null;
+    user_profiles: {
+        id: string;
+        name: string;
+        email: string;
+        title: string | null;
+    } | null;
+}
+
+interface UserDetail {
+    id: string;
+    name: string;
+    email: string;
+    title: string;
+}
 
 export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
@@ -59,15 +87,18 @@ export async function GET(request: Request) {
 
         if (skillsError) throw skillsError;
 
-        // Calculate scorecard metrics
-        const certifiedSkills = new Map();
-        const expertSkills = new Map();
-        const advancedSkills = new Map();
-        const intermediateSkills = new Map();
-        const beginnerSkills = new Map();
-        const wantToLearnSkills = new Map();
+        // Type assertion for query results
+        const typedUserSkills = (userSkills || []) as UserSkillQueryResult[];
 
-        userSkills.forEach((us: any) => {
+        // Calculate scorecard metrics
+        const certifiedSkills = new Map<string, Set<string>>();
+        const expertSkills = new Map<string, Set<string>>();
+        const advancedSkills = new Map<string, Set<string>>();
+        const intermediateSkills = new Map<string, Set<string>>();
+        const beginnerSkills = new Map<string, Set<string>>();
+        const wantToLearnSkills = new Map<string, Set<string>>();
+
+        typedUserSkills.forEach((us) => {
             const skillName = us.skill_catalog?.name || '';
             const userId = us.user_profiles?.id || us.user_id;
 
@@ -76,7 +107,7 @@ export async function GET(request: Request) {
                 if (!certifiedSkills.has(skillName)) {
                     certifiedSkills.set(skillName, new Set());
                 }
-                certifiedSkills.get(skillName).add(userId);
+                certifiedSkills.get(skillName)!.add(userId);
             }
 
             // Expert skills
@@ -84,7 +115,7 @@ export async function GET(request: Request) {
                 if (!expertSkills.has(skillName)) {
                     expertSkills.set(skillName, new Set());
                 }
-                expertSkills.get(skillName).add(userId);
+                expertSkills.get(skillName)!.add(userId);
             }
 
             // Advanced skills
@@ -92,7 +123,7 @@ export async function GET(request: Request) {
                 if (!advancedSkills.has(skillName)) {
                     advancedSkills.set(skillName, new Set());
                 }
-                advancedSkills.get(skillName).add(userId);
+                advancedSkills.get(skillName)!.add(userId);
             }
 
             // Intermediate skills
@@ -100,7 +131,7 @@ export async function GET(request: Request) {
                 if (!intermediateSkills.has(skillName)) {
                     intermediateSkills.set(skillName, new Set());
                 }
-                intermediateSkills.get(skillName).add(userId);
+                intermediateSkills.get(skillName)!.add(userId);
             }
 
             // Beginner skills
@@ -108,7 +139,7 @@ export async function GET(request: Request) {
                 if (!beginnerSkills.has(skillName)) {
                     beginnerSkills.set(skillName, new Set());
                 }
-                beginnerSkills.get(skillName).add(userId);
+                beginnerSkills.get(skillName)!.add(userId);
             }
 
             // Want to learn
@@ -116,7 +147,7 @@ export async function GET(request: Request) {
                 if (!wantToLearnSkills.has(skillName)) {
                     wantToLearnSkills.set(skillName, new Set());
                 }
-                wantToLearnSkills.get(skillName).add(userId);
+                wantToLearnSkills.get(skillName)!.add(userId);
             }
         });
 
@@ -152,19 +183,26 @@ export async function GET(request: Request) {
         };
 
         // Build skill matrix by category
-        const categories = Array.from(new Set(skillCatalog.map(s => s.category))).sort();
+        const categories = Array.from(new Set(skillCatalog?.map(s => s.category) || [])).sort();
         const skillMatrix = categories.map(category => {
-            const categorySkills = skillCatalog.filter(s => s.category === category);
+            const categorySkills = skillCatalog?.filter(s => s.category === category) || [];
 
             const skills = categorySkills.map(skill => {
-                const skillUserData = userSkills.filter((us: any) => us.skill_id === skill.id);
+                const skillUserData = typedUserSkills.filter((us) => us.skill_id === skill.id);
 
-                const expertUsers = skillUserData.filter((us: any) => us.proficiency === 4);
-                const advancedUsers = skillUserData.filter((us: any) => us.proficiency === 3);
-                const intermediateUsers = skillUserData.filter((us: any) => us.proficiency === 2);
-                const beginnerUsers = skillUserData.filter((us: any) => us.proficiency === 1);
-                const wantToLearnUsers = skillUserData.filter((us: any) => us.want_to_learn);
-                const certifiedUsers = skillUserData.filter((us: any) => us.has_cert);
+                const expertUsers = skillUserData.filter((us) => us.proficiency === 4);
+                const advancedUsers = skillUserData.filter((us) => us.proficiency === 3);
+                const intermediateUsers = skillUserData.filter((us) => us.proficiency === 2);
+                const beginnerUsers = skillUserData.filter((us) => us.proficiency === 1);
+                const wantToLearnUsers = skillUserData.filter((us) => us.want_to_learn);
+                const certifiedUsers = skillUserData.filter((us) => us.has_cert);
+
+                const mapToUserDetail = (us: UserSkillQueryResult): UserDetail => ({
+                    id: us.user_profiles?.id || us.user_id,
+                    name: us.user_profiles?.name || '',
+                    email: us.user_profiles?.email || '',
+                    title: us.user_profiles?.title || ''
+                });
 
                 return {
                     skillId: skill.id,
@@ -177,42 +215,12 @@ export async function GET(request: Request) {
                     certified_count: certifiedUsers.length,
                     // Store user details for the drawer
                     users: {
-                        expert: expertUsers.map((us: any) => ({
-                            id: us.user_profiles?.id || us.user_id,
-                            name: us.user_profiles?.name || '',
-                            email: us.user_profiles?.email || '',
-                            title: us.user_profiles?.title || ''
-                        })),
-                        advanced: advancedUsers.map((us: any) => ({
-                            id: us.user_profiles?.id || us.user_id,
-                            name: us.user_profiles?.name || '',
-                            email: us.user_profiles?.email || '',
-                            title: us.user_profiles?.title || ''
-                        })),
-                        wantToLearn: wantToLearnUsers.map((us: any) => ({
-                            id: us.user_profiles?.id || us.user_id,
-                            name: us.user_profiles?.name || '',
-                            email: us.user_profiles?.email || '',
-                            title: us.user_profiles?.title || ''
-                        })),
-                        certified: certifiedUsers.map((us: any) => ({
-                            id: us.user_profiles?.id || us.user_id,
-                            name: us.user_profiles?.name || '',
-                            email: us.user_profiles?.email || '',
-                            title: us.user_profiles?.title || ''
-                        })),
-                        intermediate: intermediateUsers.map((us: any) => ({
-                            id: us.user_profiles?.id || us.user_id,
-                            name: us.user_profiles?.name || '',
-                            email: us.user_profiles?.email || '',
-                            title: us.user_profiles?.title || ''
-                        })),
-                        beginner: beginnerUsers.map((us: any) => ({
-                            id: us.user_profiles?.id || us.user_id,
-                            name: us.user_profiles?.name || '',
-                            email: us.user_profiles?.email || '',
-                            title: us.user_profiles?.title || ''
-                        }))
+                        expert: expertUsers.map(mapToUserDetail),
+                        advanced: advancedUsers.map(mapToUserDetail),
+                        wantToLearn: wantToLearnUsers.map(mapToUserDetail),
+                        certified: certifiedUsers.map(mapToUserDetail),
+                        intermediate: intermediateUsers.map(mapToUserDetail),
+                        beginner: beginnerUsers.map(mapToUserDetail)
                     }
                 };
             });
@@ -227,8 +235,8 @@ export async function GET(request: Request) {
             scorecards,
             skillMatrix
         });
-    } catch (error: any) {
-        console.error('Analytics error:', error);
-        return new NextResponse(error.message, { status: 500 });
+    } catch (error) {
+        const { message, status } = handleApiError(error);
+        return new NextResponse(message, { status });
     }
 }

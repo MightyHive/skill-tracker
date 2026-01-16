@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { createServiceClient, getUserSession } from "@/lib/supabase-server";
 import { handleApiError } from "@/lib/utils";
+import { validateRequest } from "@/lib/validate-request";
+import { updateProfileSchema } from "@/lib/validation";
 
 export const dynamic = 'force-dynamic';
 
@@ -56,8 +58,13 @@ export async function PATCH(
             return new NextResponse("Forbidden", { status: 403 });
         }
 
-        const body = await request.json();
-        const { title, team, department, country, region, employee_id, manager_id } = body;
+        // Validate request body
+        const validation = await validateRequest(request, updateProfileSchema);
+        if (validation.error) {
+            return validation.error;
+        }
+
+        const { title, team, department, country, region, employee_id, manager_id } = validation.data;
 
         // Calculate profile completeness
         // Fields that count towards completion: title, team, department, country, region, employee_id, manager_id

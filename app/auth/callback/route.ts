@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
+import { logger } from "@/lib/utils";
 
 export async function GET(request: NextRequest) {
     const requestUrl = new URL(request.url);
@@ -12,12 +13,21 @@ export async function GET(request: NextRequest) {
     // Use the origin from the request headers to avoid localhost issues in production
     const origin = request.headers.get("origin") || requestUrl.origin;
 
-    console.log("Auth Callback Hit:", request.url);
+    logger.info("Auth callback initiated", {
+        hasCode: !!code,
+        hasError: !!errorParam,
+        origin
+    });
+
     if (errorParam) {
-        console.error("Auth Callback Error Param:", errorParam, errorDescription);
+        logger.error("Auth callback error from provider", {
+            error: errorParam,
+            description: errorDescription
+        });
     }
+
     if (!code) {
-        console.error("Auth Callback: No code provided");
+        logger.error("Auth callback missing authorization code");
     }
 
     if (code) {
@@ -35,8 +45,9 @@ export async function GET(request: NextRequest) {
                             cookiesToSet.forEach(({ name, value, options }) => {
                                 cookieStore.set(name, value, options);
                             });
-                        } catch {
+                        } catch (error) {
                             // Ignored in middleware context
+                            logger.warn("Failed to set auth cookies", { error });
                         }
                     },
                 },
@@ -47,13 +58,18 @@ export async function GET(request: NextRequest) {
         if (!error) {
             // Force an absolute redirect to prevent localhost issues
             const redirectUrl = `${origin}${next}`;
-            console.log("Auth Callback Success, redirecting to:", redirectUrl);
+            logger.info("Auth callback successful, redirecting", { redirectUrl });
             return NextResponse.redirect(redirectUrl);
         } else {
-            console.error("Auth Callback Error:", error);
+            logger.error("Failed to exchange code for session", {
+                error: error.message,
+                code: error.name,
+            });
         }
     }
 
     // Return the user to an error page with instructions
-    return NextResponse.redirect(`${origin}/login?error=auth`);
+    const errorUrl = `${origin}/login?error=auth`;
+    logger.warn("Auth callback failed, redirecting to login", { errorUrl });
+    return NextResponse.redirect(errorUrl);
 }
