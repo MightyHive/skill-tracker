@@ -1,5 +1,21 @@
 import { createClient } from "./supabase-server";
 
+// Type for the result from get_all_reports RPC function
+interface ReportRow {
+    user_id: string;
+    level: number;
+}
+
+// Type for manager in the chain
+interface ManagerProfile {
+    id: string;
+    email: string;
+    name: string;
+    title: string | null;
+    role: string;
+    manager_id: string | null;
+}
+
 /**
  * Get all users in a manager's downline (all levels deep)
  * Returns array of user IDs including direct and indirect reports
@@ -13,12 +29,11 @@ export async function getManagerDownline(userId: string): Promise<string[]> {
     });
 
     if (error) {
-        console.error('Error fetching manager downline:', error);
         return [];
     }
 
     // Extract user IDs from the result
-    const userIds = data?.map((row: any) => row.user_id) || [];
+    const userIds = (data as ReportRow[] | null)?.map(row => row.user_id) || [];
 
     // Include the manager themselves in the list
     return [userId, ...userIds];
@@ -34,11 +49,11 @@ export async function isInDownline(managerId: string, userId: string): Promise<b
 
 /**
  * Get the manager chain for a user (upward hierarchy)
- * Returns array of UserProfile objects from direct manager to top-level
+ * Returns array of ManagerProfile objects from direct manager to top-level
  */
-export async function getManagerChain(userId: string): Promise<any[]> {
+export async function getManagerChain(userId: string): Promise<ManagerProfile[]> {
     const supabase = await createClient();
-    const chain: any[] = [];
+    const chain: ManagerProfile[] = [];
     let currentUserId = userId;
     let iterations = 0;
     const maxIterations = 20; // Prevent infinite loops
@@ -65,7 +80,7 @@ export async function getManagerChain(userId: string): Promise<any[]> {
             break;
         }
 
-        chain.push(manager);
+        chain.push(manager as ManagerProfile);
         currentUserId = manager.id;
         iterations++;
     }
@@ -85,7 +100,6 @@ export async function getDirectReports(managerId: string): Promise<string[]> {
         .eq('manager_id', managerId);
 
     if (error) {
-        console.error('Error fetching direct reports:', error);
         return [];
     }
 
