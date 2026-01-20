@@ -47,14 +47,30 @@ export async function POST(
     const body = await request.json();
     const { skillId, proficiency, wantToLearn, hasCert } = body;
 
+    // If proficiency is 0/null and no flags are set, delete the record
+    if ((!proficiency || proficiency === 0) && !wantToLearn && !hasCert) {
+        const { error } = await supabase
+            .from("user_skills")
+            .delete()
+            .eq("user_id", params.id)
+            .eq("skill_id", skillId);
+
+        if (error) {
+            return new NextResponse(error.message, { status: 500 });
+        }
+
+        return NextResponse.json({ deleted: true });
+    }
+
+    // Otherwise upsert the skill
     const { data, error } = await supabase
         .from("user_skills")
         .upsert({
             user_id: params.id,
             skill_id: skillId,
-            proficiency,
-            want_to_learn: wantToLearn,
-            has_cert: hasCert,
+            proficiency: proficiency && proficiency > 0 ? proficiency : null,
+            want_to_learn: wantToLearn || false,
+            has_cert: hasCert || false,
             updated_at: new Date().toISOString(),
         }, {
             onConflict: "user_id,skill_id"
