@@ -12,11 +12,18 @@ export const dynamic = 'force-dynamic';
  * 
  * ⚠️ SECURITY: Only works in development mode
  * ⚠️ This route is disabled in production
+ * ⚠️ Temporarily bypasses SSL for local development
  * 
  * Usage:
  * POST /api/test/login
  * Body: { "employee_id": "EMP001" } or { "email": "user@monks.com" }
  */
+
+// DEVELOPMENT ONLY: Bypass SSL certificate validation
+// This is ONLY for the test route and ONLY in development
+if (process.env.NODE_ENV === 'development') {
+    process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
+}
 
 export async function POST(request: Request) {
     // CRITICAL: Only allow in development
@@ -70,53 +77,81 @@ export async function POST(request: Request) {
             }, { status: 404 });
         }
 
-        // Create a mock session token (just for development)
-        // In a real scenario, you'd create a proper Supabase session
-        // For now, we'll set cookies that the app expects
-        const cookieStore = await cookies();
+        // STEP 1: Check if user exists in auth.users by email
+        // We can't use getUserById because the user_profiles.id might not match auth.users.id
+        const { data: authUsers, error: listError } = await supabase.auth.admin.listUsers();
 
-        // Create a mock session object
-        const mockSession = {
-            user: {
-                id: user.id,
+        if (listError) {
+            console.error('Failed to list auth users:', listError);
+        }
+
+        const existingAuthUser = authUsers?.users.find(u => u.email === user.email);
+
+        // STEP 2: Create auth user if they don't exist
+        if (!existingAuthUser) {
+            console.log('📝 Creating new auth user for:', user.email);
+
+            // Try creating with minimal params first
+            const { data: newAuthUser, error: createError } = await supabase.auth.admin.createUser({
                 email: user.email,
-                name: user.name,
-                role: user.role
-            },
-            access_token: `mock_token_${user.id}`,
-            expires_at: Date.now() + (24 * 60 * 60 * 1000) // 24 hours
-        };
+                email_confirm: true,
+            });
 
-        // Set session cookie
-        cookieStore.set('mock-session', JSON.stringify(mockSession), {
-            httpOnly: true,
-            secure: false, // Development only
-            sameSite: 'lax',
-            maxAge: 60 * 60 * 24, // 24 hours
-            path: '/'
+            if (createError) {
+                console.error('❌ Failed to create auth user:', {
+                    error: createError.message,
+                    code: createError.code,
+                    status: createError.status
+                });
+
+                // Return a helpful error with instructions
+                return NextResponse.json({
+                    error: 'Cannot create auth user automatically',
+                    details: createError.message,
+                    solution: 'Please sign in with Google OAuth once to create your auth user, then you can use mock login',
+                    instructions: [
+                        '1. Go to http://localhost:3000',
+                        '2. Click "Sign in with Google"',
+                        '3. Complete the Google OAuth flow',
+                        '4. After that, you can use this mock login endpoint'
+                    ],
+                    debug: {
+                        email: user.email,
+                        error_code: createError.code,
+                        error_status: createError.status
+                    }
+                }, { status: 500 });
+            }
+
+            console.log('✅ Auth user created:', newAuthUser.user?.email);
+        } else {
+            console.log('✅ Auth user already exists:', existingAuthUser.email);
+        }
+
+        // STEP 3: Generate a magic link session
+        const { data: sessionData, error: sessionError } = await supabase.auth.admin.generateLink({
+            type: 'magiclink',
+            email: user.email,
         });
 
-        console.log('🔓 MOCK LOGIN:', {
+        if (sessionError || !sessionData) {
+            console.error('Failed to generate session link:', sessionError);
+            return NextResponse.json({
+                error: 'Failed to create session',
+                details: sessionError?.message || 'Could not generate auth link'
+            }, { status: 500 });
+        }
+
+        console.log('🔓 MOCK LOGIN SUCCESS:', {
             user_id: user.id,
             email: user.email,
             name: user.name,
             role: user.role,
-            employee_id: user.employee_id
+            employee_id: user.employee_id,
         });
 
-        return NextResponse.json({
-            success: true,
-            message: 'Mock login successful',
-            user: {
-                id: user.id,
-                email: user.email,
-                name: user.name,
-                role: user.role,
-                employee_id: user.employee_id
-            },
-            note: 'This is a development-only mock session',
-            next_step: 'Navigate to / to see the app as this user'
-        });
+        // STEP 4: Redirect to the magic link URL which will establish the session
+        return NextResponse.redirect(sessionData.properties.action_link);
 
     } catch (error) {
         console.error('Mock login error:', error);

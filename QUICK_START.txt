@@ -1,0 +1,226 @@
+╔══════════════════════════════════════════════════════════════════════════════╗
+║                    🔐 AUTH REBUILD - QUICK START GUIDE                       ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ ⚡ 5-MINUTE QUICKSTART                                                       │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+  1. Backup database (Supabase Dashboard → Database → Backups)
+  
+  2. Run in Supabase SQL Editor:
+     → migrations/004_clean_auth_rebuild.sql
+  
+  3. Create admin:
+     → UPDATE user_profiles SET role = 'admin' 
+       WHERE email = 'yoann.leny@monks.com';
+  
+  4. Verify:
+     → migrations/verify_migration_004.sql
+  
+  5. Deploy code (already written, just push to production)
+
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 📁 FILE GUIDE - WHAT TO READ                                                │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+  START HERE:
+    📄 COMPLETE_AUTH_REBUILD.md ⭐ Complete overview
+    📄 AUTH_SUMMARY.md          ⭐ Executive summary
+  
+  DEEP DIVE:
+    📄 AUTH_ANALYSIS_AND_REBUILD.md   Technical analysis (14 issues)
+    📄 AUTH_REBUILD_GUIDE.md          Step-by-step implementation
+  
+  SQL SCRIPTS:
+    📜 migrations/004_clean_auth_rebuild.sql  ⭐ Main migration
+    📜 migrations/verify_migration_004.sql    ⭐ Verification
+    📜 migrations/004_data_migration.sql      Migration helper
+    📜 migrations/004_rollback.sql            Rollback (if needed)
+  
+  CODE:
+    💻 lib/supabase-server.ts           Auth session management
+    💻 middleware.ts                    Request protection
+    💻 app/auth/callback/route.ts       OAuth callback
+    💻 app/login/page.tsx               Login UI
+
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 🔥 WHAT WAS BROKEN                                                           │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+  ❌ RLS Circular Dependency        → Login loops, 500 errors
+  ❌ TEXT vs UUID Type Mismatch     → Performance issues, fragile
+  ❌ No Email Domain Validation     → Security vulnerability
+  ❌ Insecure Impersonation         → Cookie tampering possible
+  ❌ Service Client Bypass          → Circumvented security
+  ❌ Mixed Auth Paradigms           → Confusion, unmaintainable
+  ❌ No Audit Logging               → Can't track security events
+  
+  + 7 more issues (see AUTH_ANALYSIS_AND_REBUILD.md)
+
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ ✅ WHAT WAS FIXED                                                            │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+  ✅ Fixed RLS with SECURITY DEFINER helper functions
+  ✅ Proper UUID types throughout (no TEXT casting)
+  ✅ 3-layer email domain validation (@monks.com enforced)
+  ✅ DB-based impersonation with crypto tokens
+  ✅ Removed service client bypass (proper RLS now)
+  ✅ Single auth paradigm (Supabase only)
+  ✅ Comprehensive audit logging (audit_events table)
+  ✅ Auto-profile creation on signup
+  ✅ Auto-manager role assignment
+  ✅ Better error messages and UX
+
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 🗄️  DATABASE CHANGES                                                        │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+  NEW TABLES:
+    • audit_events                  Security event log
+    • admin_impersonation_sessions  Secure impersonation
+  
+  MODIFIED TABLES:
+    • user_profiles      id: TEXT → UUID ✅
+                         + email_verified, last_login_at
+                         + email domain constraint
+  
+  NEW FUNCTIONS:
+    • auth.is_admin(UUID)           Check if user is admin
+    • auth.is_manager(UUID)         Check if user is manager
+    • auth.handle_new_user()        Auto-create profile
+    • auto_assign_manager_role()    Auto-promote managers
+  
+  NEW TRIGGERS:
+    • on_auth_user_created          Auto-create profile on signup
+    • update_*_updated_at           Auto-update timestamps
+    • update_manager_role           Auto-assign manager role
+
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 💻 CODE CHANGES                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+  lib/supabase-server.ts
+    ❌ Removed: Service client bypass
+    ✅ Added: Audit logging helper
+    ✅ Added: Secure impersonation check
+  
+  middleware.ts
+    ✅ Added: 3-layer email validation
+    ✅ Improved: Auth check optimization
+  
+  app/auth/callback/route.ts
+    ✅ Added: Email domain validation
+    ✅ Added: Audit logging
+    ✅ Improved: Error handling
+  
+  app/login/page.tsx
+    ✅ Added: Error display
+    ✅ Added: Loading states
+    ✅ Added: Domain restriction hint
+
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 🧪 TESTING CHECKLIST                                                         │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+  Database:
+    □ Run verify_migration_004.sql (all checks pass)
+    □ At least 1 admin user exists
+    □ All tables have UUID IDs (not TEXT)
+    □ RLS enabled on all tables
+  
+  Authentication:
+    □ Can sign in with @monks.com email
+    □ Cannot sign in with other domain
+    □ Login redirects to home page
+    □ No infinite redirect loops
+  
+  Authorization:
+    □ Admin sees all users
+    □ Regular user sees only own profile
+    □ Manager sees their reports
+  
+  Audit:
+    □ Login events logged to audit_events
+    □ IP address captured
+    □ Metadata stored correctly
+
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ ⚠️  IMPORTANT NOTES                                                          │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+  • This is a COMPLETE REBUILD (not a patch)
+  • UUID migration is required for existing users
+  • BACKUP DATABASE before running migration!
+  • At least one admin user must exist after migration
+  • Test thoroughly in incognito window
+  • Monitor audit_events table after deployment
+
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 🆘 TROUBLESHOOTING                                                           │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+  "Function auth.is_admin does not exist"
+    → Re-run migration 004_clean_auth_rebuild.sql
+  
+  "Only @monks.com emails allowed"
+    → This is correct! Change ALLOWED_EMAIL_DOMAIN if needed
+  
+  "Can't see other users (even as admin)"
+    → Check: SELECT role FROM user_profiles WHERE id = auth.uid();
+    → Fix: UPDATE user_profiles SET role = 'admin' WHERE email = 'you@monks.com';
+  
+  "No admin users exist"
+    → Run: UPDATE user_profiles SET role = 'admin' WHERE email = 'you@monks.com';
+  
+  Need to rollback?
+    → Restore from Supabase backup (recommended)
+    → Or run migrations/004_rollback.sql (not recommended)
+
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 📊 SUCCESS METRICS                                                           │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+  After deployment, you should see:
+    ✅ No login redirect loops
+    ✅ No 500 errors on profile load
+    ✅ Email validation working (test with wrong domain)
+    ✅ Audit events being logged
+    ✅ RLS policies enforcing access control
+    ✅ Performance improved (no circular queries)
+
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 🎯 RECOMMENDED DEPLOYMENT STRATEGY                                           │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+  1. Test in development environment first
+  2. Backup production database
+  3. Deploy during low-traffic period
+  4. Have rollback plan ready (Supabase backup)
+  5. Monitor audit_events for issues
+  6. Test immediately after deployment
+
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 📞 SUPPORT                                                                   │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+  Documentation:
+    • COMPLETE_AUTH_REBUILD.md - Full overview
+    • AUTH_REBUILD_GUIDE.md - Detailed implementation guide
+    • AUTH_ANALYSIS_AND_REBUILD.md - Technical analysis
+  
+  Verification:
+    • migrations/verify_migration_004.sql - Run to check migration
+  
+  Need help?
+    • Check troubleshooting section in AUTH_REBUILD_GUIDE.md
+    • Review audit_events table for clues
+    • Check Supabase logs in dashboard
+
+╔══════════════════════════════════════════════════════════════════════════════╗
+║  STATUS: ✅ READY TO DEPLOY                                                  ║
+║  RISK: 🟡 MEDIUM (requires DB migration)                                     ║
+║  TIME: ⏱️  15 minutes (deployment + testing)                                 ║
+║  DOCS: 📚 4 guides + 4 SQL scripts + code complete                           ║
+╚══════════════════════════════════════════════════════════════════════════════╝

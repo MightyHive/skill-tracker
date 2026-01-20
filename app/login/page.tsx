@@ -1,17 +1,36 @@
 "use client";
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { supabase } from "@/lib/supabase";
-import { UserCircle2, Shield } from "lucide-react";
+import { UserCircle2, Shield, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { toast } from "sonner";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 export default function LoginPage() {
     const router = useRouter();
+    const searchParams = useSearchParams();
+    const [isLoading, setIsLoading] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+
+    // Check for error messages from redirect
+    useEffect(() => {
+        const errorParam = searchParams.get("error");
+        const messageParam = searchParams.get("message");
+
+        if (errorParam === "invalid_domain") {
+            setError(messageParam || "Only @monks.com email addresses are allowed");
+        } else if (errorParam === "auth") {
+            setError("Authentication failed. Please try again.");
+        }
+    }, [searchParams]);
 
     const handleOneLoginSignIn = async () => {
         try {
+            setIsLoading(true);
+            setError(null);
+
             const redirectTo = typeof window !== "undefined"
                 ? `${window.location.origin}/auth/callback`
                 : undefined;
@@ -25,16 +44,23 @@ export default function LoginPage() {
 
             if (error) {
                 console.error("OneLogin SSO Error:", error);
+                setError("Failed to sign in with OneLogin. Please try again.");
                 toast.error("Failed to sign in with OneLogin");
             }
         } catch (error) {
             console.error("OneLogin SSO Exception:", error);
+            setError("An unexpected error occurred. Please try again.");
             toast.error("An unexpected error occurred");
+        } finally {
+            setIsLoading(false);
         }
     };
 
     const handleGoogleSignIn = async () => {
         try {
+            setIsLoading(true);
+            setError(null);
+
             const redirectTo = typeof window !== "undefined"
                 ? `${window.location.origin}/auth/callback`
                 : undefined;
@@ -46,17 +72,22 @@ export default function LoginPage() {
                     queryParams: {
                         access_type: 'offline',
                         prompt: 'consent',
+                        hd: 'monks.com', // Restrict to monks.com domain
                     },
                 }
             });
 
             if (error) {
+                console.error("Google OAuth Error:", error);
+                setError("Failed to sign in with Google. Please try again.");
                 toast.error("Failed to sign in with Google");
-            } else {
-                router.refresh();
             }
         } catch (error) {
+            console.error("Google OAuth Exception:", error);
+            setError("An unexpected error occurred. Please try again.");
             toast.error("An unexpected error occurred");
+        } finally {
+            setIsLoading(false);
         }
     };
 
@@ -76,14 +107,23 @@ export default function LoginPage() {
                         </p>
                     </div>
 
+                    {/* Error Alert */}
+                    {error && (
+                        <Alert variant="destructive" className="mb-6">
+                            <AlertCircle className="h-4 w-4" />
+                            <AlertDescription>{error}</AlertDescription>
+                        </Alert>
+                    )}
+
                     {/* OneLogin SSO Button */}
                     <Button
                         onClick={handleOneLoginSignIn}
-                        className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700"
+                        disabled={isLoading}
+                        className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 disabled:opacity-50"
                         size="lg"
                     >
                         <Shield className="w-5 h-5 mr-2" />
-                        Sign in with OneLogin
+                        {isLoading ? "Signing in..." : "Sign in with OneLogin"}
                     </Button>
 
                     {/* Divider */}
@@ -99,7 +139,8 @@ export default function LoginPage() {
                     {/* Google OAuth Button */}
                     <Button
                         onClick={handleGoogleSignIn}
-                        className="w-full"
+                        disabled={isLoading}
+                        className="w-full disabled:opacity-50"
                         size="lg"
                         variant="outline"
                     >
@@ -109,12 +150,23 @@ export default function LoginPage() {
                             <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
                             <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
                         </svg>
-                        Sign in with Google
+                        {isLoading ? "Signing in..." : "Sign in with Google"}
                     </Button>
 
-                    <div className="mt-6 p-4 bg-blue-50 rounded-lg">
-                        <p className="text-sm text-blue-800 text-center">
-                            Only @monks.com email addresses are allowed
+                    {/* Domain Restriction Notice */}
+                    <div className="mt-6 p-4 bg-blue-50 rounded-lg border border-blue-200">
+                        <p className="text-sm text-blue-800 text-center font-medium">
+                            🔒 Only @monks.com email addresses are allowed
+                        </p>
+                        <p className="text-xs text-blue-600 text-center mt-1">
+                            Email domain validation is enforced for security
+                        </p>
+                    </div>
+
+                    {/* Additional Info */}
+                    <div className="mt-4 text-center">
+                        <p className="text-xs text-gray-500">
+                            By signing in, you agree to our terms and privacy policy
                         </p>
                     </div>
                 </CardContent>
