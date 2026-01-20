@@ -374,26 +374,26 @@ export function ProfileClient({ user }: ProfileClientProps) {
                 {/* Right Column: Balanced stats and items */}
                 <div className="flex flex-col h-full space-y-6">
 
-                    {/* Upper: Knowledge Center - Theme Aligned Light-ish or Soft-Dark */}
+                    {/* Upper: Skills Monitoring Center - Theme Aligned Light-ish or Soft-Dark */}
                     <Card className="border-none shadow-2xl shadow-blue-900/10 bg-[#0F172A] text-white rounded-[2.5rem] overflow-hidden flex-shrink-0">
                         <CardContent className="p-8">
                             <div className="flex items-center gap-3 mb-8 opacity-90">
                                 <div className="w-10 h-10 bg-blue-600/20 rounded-2xl flex items-center justify-center border border-blue-500/20">
                                     <Award className="w-6 h-6 text-blue-400" />
                                 </div>
-                                <h2 className="text-sm font-black uppercase tracking-[0.25em]">Knowledge Center</h2>
+                                <h2 className="text-sm font-black uppercase tracking-[0.25em]">Skills Monitoring Center</h2>
                             </div>
 
                             <div className="grid grid-cols-3 gap-12 mb-10">
-                                <div className="space-y-1">
+                                <div className="space-y-1 text-center">
                                     <div className="text-5xl font-black text-white leading-none tracking-tighter">{stats.totalSkills}</div>
-                                    <div className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Catalog</div>
+                                    <div className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Total Skills</div>
                                 </div>
-                                <div className="space-y-1 border-x border-white/5 px-8">
+                                <div className="space-y-1 border-x border-white/5 px-8 text-center">
                                     <div className="text-5xl font-black text-blue-400 leading-none tracking-tighter">{stats.informedSkills}</div>
                                     <div className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Informed</div>
                                 </div>
-                                <div className="space-y-1">
+                                <div className="space-y-1 text-center">
                                     <div className="text-5xl font-black text-orange-400 leading-none tracking-tighter">{stats.missingSkills}</div>
                                     <div className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Pending</div>
                                 </div>
