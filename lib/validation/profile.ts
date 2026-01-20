@@ -6,13 +6,18 @@ import { z } from "zod";
 
 // Update profile schema
 export const updateProfileSchema = z.object({
-    title: z.string().max(100).optional().nullable(),
-    team: z.string().max(100).optional().nullable(),
-    department: z.string().max(100).optional().nullable(),
-    country: z.string().max(100).optional().nullable(),
+    title: z.string().max(100).transform(val => val === "" ? null : val).optional().nullable(),
+    team: z.string().max(100).transform(val => val === "" ? null : val).optional().nullable(),
+    department: z.string().max(100).transform(val => val === "" ? null : val).optional().nullable(),
+    country: z.string().max(100).transform(val => val === "" ? null : val).optional().nullable(),
     region: z.enum(["NAMER", "EMEA", "LATAM", "APAC"]).optional().nullable(),
-    employee_id: z.string().max(50).optional().nullable(),
-    manager_id: z.string().uuid().optional().nullable(),
+    employee_id: z.string().max(50).transform(val => val === "" ? null : val).optional().nullable(),
+    manager_id: z.union([
+        z.string().uuid(),
+        z.literal(""),
+        z.null(),
+        z.undefined()
+    ]).transform(val => val === "" ? null : val).optional(),
 });
 
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
