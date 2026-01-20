@@ -198,11 +198,6 @@ export function DashboardNav({ user, isImpersonating, isAdminImpersonating }: Da
                                             </Link>
                                         );
                                     })}
-
-                                    {/* Separator between groups (except last group) */}
-                                    {groupIndex < navigationGroups.length - 1 && (
-                                        <div className="h-8 w-px bg-gray-200 mx-2"></div>
-                                    )}
                                 </div>
                             ))}
                         </nav>
