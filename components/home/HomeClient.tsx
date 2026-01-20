@@ -53,7 +53,8 @@ export function HomeClient({ user }: HomeClientProps) {
                 apiCall(`/api/skills/user/${user.id}`)
             ]);
 
-            const informedSkills = userSkills.filter((s: any) => s.proficiency > 0);
+            // Include proficiency = 0 (explicit "None") as informed
+            const informedSkills = userSkills.filter((s: any) => s.proficiency != null && s.proficiency >= 0);
             const wantToLearnSkills = userSkills.filter((s: any) => s.wantToLearn);
 
             // Check for stale skills (not updated in 6+ months)

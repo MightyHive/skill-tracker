@@ -81,7 +81,8 @@ export function ProfileClient({ user }: ProfileClientProps) {
                 manager_id: profileData?.manager_id || "",
             });
 
-            const informedSkills = userSkills.filter((s: any) => s.proficiency != null && s.proficiency > 0);
+            // Include proficiency = 0 (explicit "None") as informed
+            const informedSkills = userSkills.filter((s: any) => s.proficiency != null && s.proficiency >= 0);
             const wantToLearnSkills = userSkills.filter((s: any) => s.want_to_learn);
 
             const now = new Date();
