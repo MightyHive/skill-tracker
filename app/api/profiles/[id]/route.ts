@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createServiceClient, getUserSession } from "@/lib/supabase-server";
+import { createClient, getUserSession } from "@/lib/supabase-server";
 import { handleApiError } from "@/lib/utils";
 import { validateRequest } from "@/lib/validate-request";
 import { updateProfileSchema } from "@/lib/validation";
@@ -10,7 +10,7 @@ export async function GET(
     request: Request,
     { params }: { params: { id: string } }
 ) {
-    const supabase = createServiceClient(); // Use service client to bypass RLS
+    const supabase = await createClient();
     const session = await getUserSession();
     if (!session) {
         return new NextResponse("Unauthorized", { status: 401 });
@@ -47,7 +47,7 @@ export async function PATCH(
     request: Request,
     { params }: { params: { id: string } }
 ) {
-    const supabase = createServiceClient(); // Use service client to bypass RLS
+    const supabase = await createClient();
     const session = await getUserSession();
     if (!session) {
         return new NextResponse("Unauthorized", { status: 401 });
