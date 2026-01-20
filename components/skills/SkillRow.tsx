@@ -35,7 +35,9 @@ export function SkillRow({ skill, userId, initialAssessment }: SkillRowProps) {
                     method: "POST",
                     body: JSON.stringify({
                         skillId: skill.id,
-                        ...newAssessment,
+                        proficiency: newAssessment.proficiency,
+                        wantToLearn: newAssessment.want_to_learn,
+                        hasCert: newAssessment.has_cert,
                     }),
                 });
             } catch (error) {
