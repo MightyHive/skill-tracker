@@ -133,8 +133,8 @@ export async function getUserSession() {
             },
             isImpersonating: false
         };
-    } catch (error) {
-        console.error("[getUserSession] Error:", error);
+    } catch {
+        // Silently catch errors to prevent app breakage
         return null;
     }
 }
@@ -175,8 +175,8 @@ export async function getActualAdminSession() {
                 role: adminProfile.role
             };
         }
-    } catch (error) {
-        console.error("[getActualAdminSession] Error:", error);
+    } catch {
+        // Silently catch errors
     }
 
     return null;
@@ -205,8 +205,7 @@ export async function logAuditEvent(params: {
             ip_address: params.ipAddress || null,
             user_agent: params.userAgent || null
         });
-    } catch (error) {
-        console.error("[logAuditEvent] Error:", error);
+    } catch {
         // Don't throw - audit logging failures shouldn't break the app
     }
 }

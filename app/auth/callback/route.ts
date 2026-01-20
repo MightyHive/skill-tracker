@@ -17,11 +17,6 @@ export async function GET(request: NextRequest) {
 
     // Log error from OAuth provider
     if (errorParam) {
-        console.error("[Auth Callback] OAuth provider error:", {
-            error: errorParam,
-            description: errorDescription,
-        });
-
         const errorUrl = `${origin}/login?error=auth&message=${encodeURIComponent(
             errorDescription || "Authentication failed"
         )}`;
@@ -30,7 +25,6 @@ export async function GET(request: NextRequest) {
 
     // Check for authorization code
     if (!code) {
-        console.error("[Auth Callback] Missing authorization code");
         const errorUrl = `${origin}/login?error=auth&message=${encodeURIComponent(
             "Missing authorization code"
         )}`;
@@ -52,8 +46,8 @@ export async function GET(request: NextRequest) {
                         cookiesToSet.forEach(({ name, value, options }) => {
                             cookieStore.set(name, value, options);
                         });
-                    } catch (error) {
-                        console.warn("[Auth Callback] Failed to set cookies:", error);
+                    } catch {
+                        // Cookie setting failed - ignore
                     }
                 },
             },
@@ -63,11 +57,6 @@ export async function GET(request: NextRequest) {
     const { data, error } = await supabase.auth.exchangeCodeForSession(code);
 
     if (error) {
-        console.error("[Auth Callback] Failed to exchange code for session:", {
-            error: error.message,
-            code: error.name,
-        });
-
         const errorUrl = `${origin}/login?error=auth&message=${encodeURIComponent(
             "Failed to authenticate. Please try again."
         )}`;
@@ -76,8 +65,6 @@ export async function GET(request: NextRequest) {
 
     // Validate email domain (secondary check, primary is in middleware)
     if (data.user && data.user.email && !data.user.email.endsWith(`@${ALLOWED_DOMAIN}`)) {
-        console.error("[Auth Callback] Invalid email domain:", data.user.email);
-
         // Sign out the user immediately
         await supabase.auth.signOut();
 
@@ -107,15 +94,13 @@ export async function GET(request: NextRequest) {
                     timestamp: new Date().toISOString(),
                 },
             });
-        } catch (auditError) {
+        } catch {
             // Don't fail auth if audit logging fails
-            console.error("[Auth Callback] Audit logging failed:", auditError);
         }
     }
 
     // Successful authentication - redirect to app
     const redirectUrl = `${origin}${next}`;
-    console.log("[Auth Callback] Authentication successful, redirecting to:", redirectUrl);
 
     return NextResponse.redirect(redirectUrl);
 }

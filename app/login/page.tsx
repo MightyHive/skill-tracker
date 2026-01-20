@@ -5,11 +5,10 @@ import { UserCircle2, Shield, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { toast } from "sonner";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
 export default function LoginPage() {
-    const router = useRouter();
     const searchParams = useSearchParams();
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -43,12 +42,10 @@ export default function LoginPage() {
             });
 
             if (error) {
-                console.error("OneLogin SSO Error:", error);
                 setError("Failed to sign in with OneLogin. Please try again.");
                 toast.error("Failed to sign in with OneLogin");
             }
-        } catch (error) {
-            console.error("OneLogin SSO Exception:", error);
+        } catch {
             setError("An unexpected error occurred. Please try again.");
             toast.error("An unexpected error occurred");
         } finally {
@@ -78,12 +75,10 @@ export default function LoginPage() {
             });
 
             if (error) {
-                console.error("Google OAuth Error:", error);
                 setError("Failed to sign in with Google. Please try again.");
                 toast.error("Failed to sign in with Google");
             }
-        } catch (error) {
-            console.error("Google OAuth Exception:", error);
+        } catch {
             setError("An unexpected error occurred. Please try again.");
             toast.error("An unexpected error occurred");
         } finally {
