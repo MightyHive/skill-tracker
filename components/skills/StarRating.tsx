@@ -21,7 +21,7 @@ export function StarRating({ rating, onRatingChange, max = 5 }: StarRatingProps)
                 <Ban
                     className={cn(
                         "w-5 h-5 transition-colors",
-                        rating === 0
+                        rating === 0 || rating === null || rating === undefined
                             ? "text-red-500"
                             : "text-gray-200 hover:text-red-200"
                     )}

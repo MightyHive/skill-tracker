@@ -50,9 +50,10 @@ export function SkillRow({ skill, userId, initialAssessment }: SkillRowProps) {
     );
 
     const updateProficiency = async (rating: number) => {
-        // Optimistic update
-        setAssessment(prev => ({ ...prev, proficiency: rating }));
-        saveAssessment({ ...assessment, proficiency: rating });
+        // Create new assessment with updated proficiency
+        const newAssessment = { ...assessment, proficiency: rating };
+        setAssessment(newAssessment);
+        saveAssessment(newAssessment);
     };
 
     const toggleWantToLearn = (checked: boolean) => {
