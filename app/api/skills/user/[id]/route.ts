@@ -47,8 +47,9 @@ export async function POST(
     const body = await request.json();
     const { skillId, proficiency, wantToLearn, hasCert } = body;
 
-    // If proficiency is 0/null and no flags are set, delete the record
-    if ((!proficiency || proficiency === 0) && !wantToLearn && !hasCert) {
+    // If proficiency is explicitly null/undefined and no flags are set, delete the record
+    // Note: proficiency === 0 means user clicked "None" and should be saved, not deleted
+    if ((proficiency === null || proficiency === undefined) && !wantToLearn && !hasCert) {
         const { error } = await supabase
             .from("user_skills")
             .delete()
@@ -63,12 +64,13 @@ export async function POST(
     }
 
     // Otherwise upsert the skill
+    // proficiency can be: 0 (explicit None), 1-5 (levels), or null (only flags set)
     const { data, error } = await supabase
         .from("user_skills")
         .upsert({
             user_id: params.id,
             skill_id: skillId,
-            proficiency: proficiency && proficiency > 0 ? proficiency : null,
+            proficiency: proficiency !== null && proficiency !== undefined ? proficiency : null,
             want_to_learn: wantToLearn || false,
             has_cert: hasCert || false,
             updated_at: new Date().toISOString(),

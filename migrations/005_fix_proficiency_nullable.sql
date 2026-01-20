@@ -1,17 +1,19 @@
 -- ============================================================================
--- MIGRATION: Fix user_skills to allow NULL proficiency
+-- MIGRATION: Fix user_skills to allow NULL and 0 proficiency
 -- ============================================================================
--- This allows users to mark skills as "want to learn" or "certified"
--- without having a proficiency level (1-5)
+-- This allows users to:
+-- - Leave proficiency unset (NULL) - grey/unselected state
+-- - Explicitly mark as "None" (0) - red "None" button selected
+-- - Mark skills as "want to learn" or "certified" without proficiency
 -- Run this in Supabase SQL Editor
 -- ============================================================================
 
 -- Drop the old constraint
 ALTER TABLE user_skills DROP CONSTRAINT IF EXISTS user_skills_proficiency_check;
 
--- Add new constraint allowing NULL
+-- Add new constraint allowing NULL and 0-5
 ALTER TABLE user_skills ADD CONSTRAINT user_skills_proficiency_check 
-  CHECK (proficiency IS NULL OR (proficiency >= 1 AND proficiency <= 5));
+  CHECK (proficiency IS NULL OR (proficiency >= 0 AND proficiency <= 5));
 
 -- Verify
 SELECT 
@@ -24,9 +26,9 @@ AND conname = 'user_skills_proficiency_check';
 -- Success message
 DO $$
 BEGIN
-  RAISE NOTICE '✅ Proficiency constraint updated to allow NULL';
-  RAISE NOTICE 'Users can now:';
-  RAISE NOTICE '- Mark skills as "Want to Learn" without proficiency';
-  RAISE NOTICE '- Mark skills as "Certified" without proficiency';
-  RAISE NOTICE '- Set proficiency to "None" which saves as NULL';
+  RAISE NOTICE '✅ Proficiency constraint updated to allow NULL and 0-5';
+  RAISE NOTICE 'States:';
+  RAISE NOTICE '- NULL = Not set (grey/unselected)';
+  RAISE NOTICE '- 0 = Explicit "None" (red button selected)';
+  RAISE NOTICE '- 1-5 = Proficiency levels';
 END $$;
