@@ -45,25 +45,44 @@ export function DashboardNav({ user, isImpersonating, isAdminImpersonating }: Da
     // Users page only visible to actual admins (not when impersonating) and not in manager view
     const showUsersPage = actualUserIsAdmin && !isImpersonating && !isManagerView;
 
-    const navigation = [
-        { id: "/profile", label: "Profile", icon: UserCircle2 },
-        { id: "/skills", label: "Skills", icon: Award },
-        { id: "/certifications", label: "Certifications", icon: Shield },
-        // Manager and Admin pages - only show if impersonated user has these permissions
-        ...(showManagerPages
-            ? [
-                { id: "/analytics", label: "Team Stats", icon: BarChart3 },
+    // Type for navigation items
+    type NavItem = {
+        id: string;
+        label: string;
+        icon: React.ComponentType<{ className?: string }>;
+        special?: boolean;
+    };
+
+    // Organize navigation into groups
+    const navigationGroups: { items: NavItem[] }[] = [
+        // Group 1: Personal
+        {
+            items: [
+                { id: "/profile", label: "Profile", icon: UserCircle2 },
+                { id: "/skills", label: "Skills", icon: Award },
+                { id: "/certifications", label: "Certifications", icon: Shield },
+            ]
+        },
+        // Group 2: Find People (special highlight)
+        {
+            items: [
+                { id: "/find-people", label: "Find People", icon: Users, special: true },
+            ]
+        },
+        // Group 3: Manager pages
+        ...(showManagerPages ? [{
+            items: [
                 { id: "/cockpit", label: "Team Compliance", icon: Gauge },
-                { id: "/admin", label: "Skill Management", icon: Settings }
+                { id: "/analytics", label: "Team Stats", icon: BarChart3 },
             ]
-            : []),
-        { id: "/find-people", label: "Find People", icon: Users },
-        // Only show Users page to actual admins when NOT impersonating
-        ...(showUsersPage
-            ? [
-                { id: "/users", label: "Users", icon: Users }
+        }] : []),
+        // Group 4: Admin pages
+        ...(showManagerPages ? [{
+            items: [
+                { id: "/admin", label: "Skill Management", icon: Settings },
+                ...(showUsersPage ? [{ id: "/users", label: "Users", icon: Users }] : []),
             ]
-            : []),
+        }] : []),
     ];
 
     const handleSignOut = async () => {
@@ -134,31 +153,72 @@ export function DashboardNav({ user, isImpersonating, isAdminImpersonating }: Da
                     </div>
                 </header>
 
-                {/* Navigation Tabs */}
+                {/* Navigation Tabs with Groups */}
                 <div className="bg-white border-b border-gray-200">
                     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                        <nav className="flex space-x-8 overflow-x-auto">
-                            {navigation.map((item) => {
-                                const Icon = item.icon;
-                                const isActive = pathname === item.id;
+                        <nav className="flex items-center gap-2 overflow-x-auto">
+                            {navigationGroups.map((group, groupIndex) => (
+                                <div key={groupIndex} className="flex items-center">
+                                    {group.items.map((item) => {
+                                        const Icon = item.icon;
+                                        const isActive = pathname === item.id;
+                                        const isSpecial = item.special;
 
-                                return (
-                                    <Link
-                                        key={item.id}
-                                        href={item.id}
-                                        className={`flex items-center space-x-2 py-4 px-1 border-b-2 font-medium text-sm whitespace-nowrap transition-colors ${isActive
-                                            ? "border-blue-600 text-blue-600"
-                                            : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
-                                            }`}
-                                    >
-                                        <Icon className="w-5 h-5" />
-                                        <span>{item.label}</span>
-                                    </Link>
-                                );
-                            })}
+                                        if (isSpecial) {
+                                            // Special shiny "Find People" button
+                                            return (
+                                                <Link
+                                                    key={item.id}
+                                                    href={item.id}
+                                                    className={`relative flex items-center gap-2 py-2.5 px-5 my-2 rounded-xl font-bold text-sm whitespace-nowrap transition-all ${isActive
+                                                        ? "bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-lg shadow-blue-500/50 scale-105"
+                                                        : "bg-gradient-to-r from-blue-500 to-purple-500 text-white hover:shadow-lg hover:shadow-blue-500/40 hover:scale-105"
+                                                        }`}
+                                                >
+                                                    {/* Shine effect */}
+                                                    <div className="absolute inset-0 rounded-xl bg-gradient-to-r from-transparent via-white/20 to-transparent animate-shimmer"></div>
+                                                    <Icon className="w-5 h-5 relative z-10" />
+                                                    <span className="relative z-10">{item.label}</span>
+                                                </Link>
+                                            );
+                                        }
+
+                                        // Regular navigation items
+                                        return (
+                                            <Link
+                                                key={item.id}
+                                                href={item.id}
+                                                className={`flex items-center space-x-2 py-4 px-3 border-b-2 font-medium text-sm whitespace-nowrap transition-colors ${isActive
+                                                    ? "border-blue-600 text-blue-600"
+                                                    : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
+                                                    }`}
+                                            >
+                                                <Icon className="w-5 h-5" />
+                                                <span>{item.label}</span>
+                                            </Link>
+                                        );
+                                    })}
+
+                                    {/* Separator between groups (except last group) */}
+                                    {groupIndex < navigationGroups.length - 1 && (
+                                        <div className="h-8 w-px bg-gray-200 mx-2"></div>
+                                    )}
+                                </div>
+                            ))}
                         </nav>
                     </div>
                 </div>
+
+                {/* Add shimmer animation */}
+                <style jsx>{`
+                    @keyframes shimmer {
+                        0% { transform: translateX(-100%); }
+                        100% { transform: translateX(100%); }
+                    }
+                    .animate-shimmer {
+                        animation: shimmer 3s infinite;
+                    }
+                `}</style>
             </div>
         </>
     );
