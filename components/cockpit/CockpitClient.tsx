@@ -67,7 +67,24 @@ export function CockpitClient({ user }: CockpitClientProps) {
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
                 <div className="space-y-2">
                     <h1 className="text-4xl font-black text-[#0F172A] tracking-tight">Team Compliance</h1>
-                    <p className="text-lg text-[#64748B] font-medium leading-relaxed">Monitor team skill progress and completion rates</p>
+                    <div className="flex items-center gap-2 text-lg text-[#64748B] font-medium leading-relaxed">
+                        {user.role === 'admin' && viewMode === 'admin' ? (
+                            <span className="flex items-center gap-2 bg-blue-50 text-blue-700 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider">
+                                <Users className="w-3 h-3" />
+                                All Employees
+                            </span>
+                        ) : (
+                            <span className="flex items-center gap-2 bg-green-50 text-green-700 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider">
+                                <Users className="w-3 h-3" />
+                                My Team
+                            </span>
+                        )}
+                        {cockpitData.length > 0 && cockpitData[0].people && (
+                            <span className="text-sm">
+                                • {cockpitData[0].people.length} people found
+                            </span>
+                        )}
+                    </div>
                 </div>
 
                 {/* Completion Percentage Scorecard */}

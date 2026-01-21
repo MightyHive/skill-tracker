@@ -28,6 +28,11 @@ export async function GET(request: Request) {
     // 1. If user is role 'manager', they ONLY see their downline
     // 2. If user is role 'admin' AND viewAsManager is true, they see their downline
     // 3. If user is role 'admin' AND viewAsManager is false, they see everyone
+    // Logic:
+    // 1. If user is strictly a 'manager', they ONLY see their downline.
+    // 2. If user is an 'admin':
+    //    - If viewAsManager is TRUE, they see their downline.
+    //    - If viewAsManager is FALSE, they see everyone (allowedUserIds remains null).
     if (isManager || (isAdmin && viewAsManager)) {
         allowedUserIds = reports;
     }
