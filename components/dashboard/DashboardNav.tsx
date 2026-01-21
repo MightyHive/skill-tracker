@@ -37,7 +37,7 @@ export function DashboardNav({ user, isImpersonating, isAdminImpersonating }: Da
     const impersonatedUserIsAdmin = userRole === "admin";
 
     // Show manager/admin pages only if the impersonated user is actually a manager or admin
-    const showManagerPages = impersonatedUserIsManager || impersonatedUserIsAdmin;
+
 
     // View mode toggle only available to actual admins when NOT impersonating
     const isManagerView = actualUserIsAdmin && !isImpersonating && viewMode === "manager";
@@ -45,7 +45,11 @@ export function DashboardNav({ user, isImpersonating, isAdminImpersonating }: Da
     // Users page only visible to actual admins (not when impersonating) and not in manager view
     const showUsersPage = actualUserIsAdmin && !isImpersonating && !isManagerView;
 
-    // Type for navigation items
+    // Fix: Ensure Manager pages (Cockpit/Reports) are explicitly visible if:
+    // 1. The user is a Manager role
+    // 2. The user is an Admin role (regardless of view mode, they can access it)
+    // 3. The user has is_manager flag (even if role is something else)
+    const showManagerPages = impersonatedUserIsManager || impersonatedUserIsAdmin || (user as any).is_manager;
     type NavItem = {
         id: string;
         label: string;
