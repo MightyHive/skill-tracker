@@ -21,19 +21,30 @@ export async function GET(
             return new NextResponse("Forbidden", { status: 403 });
         }
 
+        // Fetch user profile with optional manager info
         const { data, error } = await supabase
             .from("user_profiles")
             .select(`
                 id, email, name, image, role, title, team, department, 
                 country, region, employee_id, manager_id,
                 profile_completeness, created_at, updated_at,
-                manager:manager_id(name)
+                manager:user_profiles!manager_id(name)
             `)
             .eq("id", params.id)
             .single();
 
         if (error) {
+            console.error("Profile fetch error:", {
+                userId: params.id,
+                error: error.message,
+                code: error.code,
+                details: error.details
+            });
             throw error;
+        }
+
+        if (!data) {
+            return new NextResponse("Profile not found", { status: 404 });
         }
 
         return NextResponse.json(data);

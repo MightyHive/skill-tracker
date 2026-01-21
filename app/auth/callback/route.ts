@@ -100,32 +100,60 @@ export async function GET(request: NextRequest) {
         if (existingProfile) {
             if (existingProfile.id !== authUserId) {
                 // Profile found by email but has wrong ID (likely pre-seeded with deterministic UUID)
-                // Link it to the current auth user ID
-                const { error: updateError } = await supabase
+                // We need to delete the old profile and create a new one with the correct auth user ID
+                // First, get all the profile data
+                const { data: fullProfile } = await supabase
                     .from("user_profiles")
-                    .update({
-                        id: authUserId,
-                        last_login_at: new Date().toISOString(),
-                        updated_at: new Date().toISOString()
-                    })
-                    .eq("email", userEmail);
+                    .select("*")
+                    .eq("email", userEmail)
+                    .single();
 
-                if (updateError) {
-                    console.error("Failed to link pre-seeded profile:", updateError);
-                    // Log to audit events
-                    await supabase.from("audit_events").insert({
-                        event_type: "profile_link_failed",
-                        user_id: authUserId,
-                        ip_address: ipAddress,
-                        user_agent: userAgent,
-                        metadata: { email: userEmail, error: updateError.message }
-                    });
-                } else {
-                    // Manual "cascade" for manager_id (backup for DB constraint)
+                if (fullProfile) {
+                    // Delete the old profile (this will cascade to user_skills, user_certifications, etc.)
                     await supabase
                         .from("user_profiles")
-                        .update({ manager_id: authUserId })
-                        .eq("manager_id", existingProfile.id);
+                        .delete()
+                        .eq("email", userEmail);
+
+                    // Create new profile with correct auth user ID, preserving all seeded data
+                    const { error: insertError } = await supabase
+                        .from("user_profiles")
+                        .insert({
+                            id: authUserId,
+                            email: fullProfile.email,
+                            name: fullProfile.name || userName,
+                            image: userImage || fullProfile.image,
+                            role: fullProfile.role || "team_member",
+                            title: fullProfile.title,
+                            team: fullProfile.team,
+                            department: fullProfile.department,
+                            country: fullProfile.country,
+                            region: fullProfile.region,
+                            employee_id: fullProfile.employee_id,
+                            manager_id: fullProfile.manager_id,
+                            profile_completeness: fullProfile.profile_completeness || 0,
+                            last_login_at: new Date().toISOString(),
+                            created_at: fullProfile.created_at,
+                            updated_at: new Date().toISOString()
+                        });
+
+                    if (insertError) {
+                        console.error("Failed to recreate profile with correct ID:", insertError);
+                        // Log to audit events
+                        await supabase.from("audit_events").insert({
+                            event_type: "profile_link_failed",
+                            user_id: authUserId,
+                            ip_address: ipAddress,
+                            user_agent: userAgent,
+                            metadata: { email: userEmail, error: insertError.message }
+                        });
+                    } else {
+                        // Update any users who had this person as their manager
+                        await supabase
+                            .from("user_profiles")
+                            .update({ manager_id: authUserId })
+                            .eq("manager_id", existingProfile.id);
+                    }
                 }
             } else {
                 // Profile already correctly linked, just update last login
