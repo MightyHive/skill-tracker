@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { User, UserRole, UserSession } from "@/types";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
@@ -13,7 +14,7 @@ export async function createClient() {
             getAll() {
                 return cookieStore.getAll();
             },
-            setAll(cookiesToSet) {
+            setAll(cookiesToSet: { name: string; value: string; options: any }[]) {
                 try {
                     cookiesToSet.forEach(({ name, value, options }) => {
                         cookieStore.set(name, value, options);
@@ -79,9 +80,9 @@ export async function getUserSession() {
                             email: targetProfile.email,
                             name: targetProfile.name,
                             image: targetProfile.image,
-                            role: targetProfile.role,
-                            is_manager: reports && reports.length > 0
-                        },
+                            role: targetProfile.role as UserRole,
+                            is_manager: Boolean(reports?.length && reports.length > 0)
+                        } as User,
                         isImpersonating: true,
                         actualAdminId: user.id,
                         isAdminImpersonating: true
@@ -108,8 +109,9 @@ export async function getUserSession() {
                     email: user.email || "",
                     name: user.user_metadata?.name || user.email?.split("@")[0] || "User",
                     image: user.user_metadata?.avatar_url || user.user_metadata?.picture,
-                    role: "team_member"
-                },
+                    role: "team_member" as UserRole,
+                    is_manager: false
+                } as User,
                 isImpersonating: false
             };
         }
@@ -144,9 +146,9 @@ export async function getUserSession() {
                 email: profile.email,
                 name: profile.name,
                 image: profile.image,
-                role: profile.role,
-                is_manager: reports && reports.length > 0
-            },
+                role: profile.role as UserRole,
+                is_manager: Boolean(reports?.length && reports.length > 0)
+            } as User,
             isImpersonating: false
         };
     } catch {
