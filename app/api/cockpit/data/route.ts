@@ -17,13 +17,21 @@ export async function GET(request: Request) {
     const isAdmin = session.user.role === "admin";
     const isManager = session.user.role === "manager";
 
-    // Determine which users to show based on role and view mode
+    // Determine which users to show
     let allowedUserIds: string[] | null = null;
 
-    if ((isAdmin && viewAsManager) || isManager) {
-        // Get manager's downline (all reports, N-levels deep)
-        allowedUserIds = await getManagerDownline(session.user.id);
+    // Check if user has reports
+    const reports = await getManagerDownline(session.user.id);
+    const hasReports = reports.length > 1;
+
+    // Logic:
+    // 1. If user is role 'manager', they ONLY see their downline
+    // 2. If user is role 'admin' AND viewAsManager is true, they see their downline
+    // 3. If user is role 'admin' AND viewAsManager is false, they see everyone
+    if (isManager || (isAdmin && viewAsManager)) {
+        allowedUserIds = reports;
     }
+    // If admin and !viewAsManager, allowedUserIds is null (see all)
     // If admin not in manager view, allowedUserIds stays null (see all users)
 
     // 1. Fetch Skill Catalog

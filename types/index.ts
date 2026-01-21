@@ -5,6 +5,7 @@ export interface User {
     name: string;
     image?: string;
     role: UserRole;
+    is_manager?: boolean;
 }
 
 export type UserRole = "team_member" | "manager" | "admin";

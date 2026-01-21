@@ -44,14 +44,25 @@ export async function GET(request: Request) {
 
     const isAdmin = session.user.role === "admin";
     const isManager = session.user.role === "manager";
+    const allPeople = searchParams.get('allPeople') === 'true';
 
-    // Determine which users to show based on role and view mode
+    // Check if user has reports to determine if they are actually a manager
+    const reports = await getManagerDownline(session.user.id);
+    const hasReports = reports.length > 1; // getManagerDownline includes the user themselves
+
+    // Determine which users to show
     let allowedUserIds: string[] | null = null;
 
-    if ((isAdmin && viewAsManager) || isManager) {
-        // Get manager's downline
-        allowedUserIds = await getManagerDownline(session.user.id);
+    // Logic: 
+    // 1. If user is a manager (role or has reports) AND allPeople is false, show downline
+    // 2. Otherwise show everyone (if admin)
+    if (!allPeople && (isManager || hasReports)) {
+        allowedUserIds = reports;
+    } else if (!isAdmin && !allPeople) {
+        // Safety for managers who might not have reports yet but are marked as manager
+        allowedUserIds = reports;
     }
+    // If allPeople is true or (admin and !viewAsManager), allowedUserIds stays null (see all)
 
     try {
         // Get all skills catalog

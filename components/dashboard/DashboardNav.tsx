@@ -109,6 +109,7 @@ export function DashboardNav({ user, isImpersonating, isAdminImpersonating }: Da
                                         <h1 className="text-xl font-bold text-gray-900">Skills Tracker</h1>
                                         <p className="text-xs text-gray-500">
                                             {user.name} • {user.role.replace("_", " ")}
+                                            {(user as any).is_manager && user.role !== 'manager' && " | manager"}
                                         </p>
                                     </div>
 

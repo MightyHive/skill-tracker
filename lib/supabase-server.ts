@@ -66,13 +66,21 @@ export async function getUserSession() {
                     .single();
 
                 if (targetProfile) {
+                    // Check if target has reports
+                    const { data: reports } = await supabase
+                        .from("user_profiles")
+                        .select("id")
+                        .eq("manager_id", targetProfile.id)
+                        .limit(1);
+
                     return {
                         user: {
                             id: targetProfile.id,
                             email: targetProfile.email,
                             name: targetProfile.name,
                             image: targetProfile.image,
-                            role: targetProfile.role
+                            role: targetProfile.role,
+                            is_manager: reports && reports.length > 0
                         },
                         isImpersonating: true,
                         actualAdminId: user.id,
@@ -123,13 +131,21 @@ export async function getUserSession() {
                 });
             });
 
+        // Check if user has reports
+        const { data: reports } = await supabase
+            .from("user_profiles")
+            .select("id")
+            .eq("manager_id", user.id)
+            .limit(1);
+
         return {
             user: {
                 id: profile.id,
                 email: profile.email,
                 name: profile.name,
                 image: profile.image,
-                role: profile.role
+                role: profile.role,
+                is_manager: reports && reports.length > 0
             },
             isImpersonating: false
         };

@@ -35,17 +35,18 @@ export function AnalyticsClient({ user }: AnalyticsClientProps) {
     const [drawerOpen, setDrawerOpen] = useState(false);
     const [drawerPeople, setDrawerPeople] = useState<Person[]>([]);
     const [drawerTitle, setDrawerTitle] = useState("");
+    const [allPeople, setAllPeople] = useState(false);
     const { viewMode } = useViewMode();
 
     useEffect(() => {
         loadAnalytics();
-    }, [viewMode]); // Reload when viewMode changes
+    }, [viewMode, allPeople]); // Reload when viewMode or allPeople changes
 
     const loadAnalytics = async () => {
         try {
             setLoading(true);
             const viewAsManager = user.role === "admin" && viewMode === "manager";
-            const result = await apiCall(`/api/analytics/team?viewAsManager=${viewAsManager}`);
+            const result = await apiCall(`/api/analytics/team?viewAsManager=${viewAsManager}&allPeople=${allPeople}`);
             setData(result);
             // Expand all categories by default
             if (result?.skillMatrix) {
@@ -114,7 +115,20 @@ export function AnalyticsClient({ user }: AnalyticsClientProps) {
                 {/* Header Section */}
                 <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
                     <div className="space-y-2">
-                        <h1 className="text-4xl font-black text-[#0F172A] tracking-tight">Team Stats</h1>
+                        <div className="flex items-center gap-4">
+                            <h1 className="text-4xl font-black text-[#0F172A] tracking-tight">Team Stats</h1>
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => setAllPeople(!allPeople)}
+                                className={cn(
+                                    "rounded-xl border-gray-200 text-xs font-black uppercase tracking-widest transition-all",
+                                    allPeople ? "bg-blue-600 text-white border-blue-600 hover:bg-blue-700" : "bg-white text-[#64748B] hover:bg-gray-50"
+                                )}
+                            >
+                                {allPeople ? "Showing: All People" : "Showing: My Team"}
+                            </Button>
+                        </div>
                         <p className="text-lg text-[#64748B] font-medium leading-relaxed">Manager insights into team skills and proficiency</p>
                     </div>
 
