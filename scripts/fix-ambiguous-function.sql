@@ -25,7 +25,7 @@ $$ LANGUAGE SQL SECURITY DEFINER STABLE;
 -- Ensure get_user_role exists as well
 CREATE OR REPLACE FUNCTION public.get_user_role(user_id TEXT) 
 RETURNS TEXT AS $$
-  SELECT role FROM public.user_profiles WHERE id = user_id;
+  SELECT role FROM public.user_profiles WHERE id = user_id::uuid;
 $$ LANGUAGE SQL SECURITY DEFINER STABLE;
 
 
