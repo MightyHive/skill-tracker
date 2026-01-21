@@ -4,7 +4,7 @@ DROP FUNCTION IF EXISTS get_all_reports(text) CASCADE;
 DROP FUNCTION IF EXISTS get_all_reports(uuid) CASCADE;
 
 -- Re-create the function cleanly with ID logic
-CREATE FUNCTION get_all_reports(manager_user_id TEXT)
+CREATE OR REPLACE FUNCTION get_all_reports(manager_user_id TEXT)
 RETURNS TABLE (user_id TEXT, level INTEGER) AS $$
   WITH RECURSIVE reports AS (
     -- Base case: direct reports
@@ -21,6 +21,13 @@ RETURNS TABLE (user_id TEXT, level INTEGER) AS $$
   )
   SELECT * FROM reports;
 $$ LANGUAGE SQL SECURITY DEFINER STABLE;
+
+-- Ensure get_user_role exists as well
+CREATE OR REPLACE FUNCTION public.get_user_role(user_id TEXT) 
+RETURNS TEXT AS $$
+  SELECT role FROM public.user_profiles WHERE id = user_id;
+$$ LANGUAGE SQL SECURITY DEFINER STABLE;
+
 
 -- Re-create the dropped policies
 -- 1. user_profiles policy
