@@ -41,17 +41,21 @@ export function CockpitClient({ user }: CockpitClientProps) {
     };
 
     const stats = useMemo(() => {
-        if (!cockpitData.length) return { categories: 0, avg: 0, skills: 0 };
+        if (!cockpitData.length) return { categories: 0, avg: 0, skills: 0, members: 0 };
 
         const totalCategories = cockpitData.length;
         const sumAvg = cockpitData.reduce((acc, cat) => acc + cat.avgCompletion, 0);
         const avgCompletion = Math.round(sumAvg / totalCategories);
         const uniqueSkillsCount = cockpitData.reduce((acc, cat) => acc + cat.skillCount, 0);
 
+        // Count unique members (they are repeated per category, so take from first category)
+        const uniqueMembersCount = cockpitData[0]?.people?.length || 0;
+
         return {
             categories: totalCategories,
             avg: avgCompletion,
-            skills: uniqueSkillsCount
+            skills: uniqueSkillsCount,
+            members: uniqueMembersCount
         };
     }, [cockpitData]);
 
@@ -59,6 +63,25 @@ export function CockpitClient({ user }: CockpitClientProps) {
         const subject = "Reminder: Please update your Skills Tracker profile";
         const body = "Hi,\n\nPlease take a moment to update your proficiency levels and certifications in our Skills Tracker. Your contribution helps us understand our team's collective expertise.\n\nThank you!";
         window.location.href = `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    };
+
+    const sendBulkReminder = () => {
+        if (!cockpitData.length || !cockpitData[0].people) return;
+
+        // Get unique people with less than 100% progress
+        // Ensure we only look at unique people once (using first category is safe as people are same across cats)
+        const pendingUsers = cockpitData[0].people.filter((p: any) => p.progress < 100);
+
+        if (pendingUsers.length === 0) {
+            toast.success("Everyone is compliant!");
+            return;
+        }
+
+        const bccEmails = pendingUsers.map((p: any) => p.email).join(',');
+        const subject = "Reminder: Please complete your Skills Tracker profile";
+        const body = "Hi Team,\n\nPlease take a moment to update your proficiency levels and certifications in our Skills Tracker. Your contribution helps us understand our team's collective expertise.\n\nThank you!";
+
+        window.location.href = `mailto:?bcc=${bccEmails}&subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
     };
 
     return (
@@ -102,11 +125,18 @@ export function CockpitClient({ user }: CockpitClientProps) {
             {/* Stats Cards */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 {[
-                    { label: "Total Categories", value: stats.categories, icon: Ribbon, color: "text-blue-600", bg: "bg-blue-50" },
+                    {
+                        label: "Total Members",
+                        value: stats.members,
+                        icon: Users,
+                        color: "text-blue-600",
+                        bg: "bg-blue-50",
+                        action: true // Flag to show action button
+                    },
                     { label: "Avg Completion", value: `${stats.avg}%`, icon: CheckCircle2, color: "text-emerald-600", bg: "bg-emerald-50" },
                     { label: "Total Skills", value: stats.skills, icon: TrendingUp, color: "text-orange-600", bg: "bg-orange-50" },
                 ].map((stat, idx) => (
-                    <div key={idx} className="bg-white p-8 rounded-3xl border border-gray-100 shadow-sm hover:shadow-md transition-all duration-300 group">
+                    <div key={idx} className="bg-white p-8 rounded-3xl border border-gray-100 shadow-sm hover:shadow-md transition-all duration-300 group relative">
                         <div className="flex items-center gap-5">
                             <div className={cn("w-14 h-14 rounded-2xl flex items-center justify-center transition-transform group-hover:scale-110 duration-300", stat.bg)}>
                                 <stat.icon className={cn("w-7 h-7", stat.color)} />
@@ -115,6 +145,20 @@ export function CockpitClient({ user }: CockpitClientProps) {
                                 <p className="text-sm font-bold text-[#64748B] uppercase tracking-wider">{stat.label}</p>
                                 <p className="text-3xl font-black text-[#0F172A] mt-1">{stat.value}</p>
                             </div>
+                            {/* Action Button for Total Members */}
+                            {stat.action && (
+                                <div className="absolute top-8 right-8">
+                                    <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        onClick={sendBulkReminder}
+                                        className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 hover:bg-blue-100 hover:text-blue-700 transition-colors"
+                                        title="Email users with incomplete profiles"
+                                    >
+                                        <Mail className="w-5 h-5" />
+                                    </Button>
+                                </div>
+                            )}
                         </div>
                     </div>
                 ))}
