@@ -1,11 +1,9 @@
 
--- Drop ambiguous functions
-DROP FUNCTION IF EXISTS get_all_reports(text);
-DROP FUNCTION IF EXISTS get_all_reports(uuid);
+-- Drop ambiguous functions with Cascade to remove dependent policies
+DROP FUNCTION IF EXISTS get_all_reports(text) CASCADE;
+DROP FUNCTION IF EXISTS get_all_reports(uuid) CASCADE;
 
 -- Re-create the function cleanly with ID logic
--- Note: Supabase RPC arguments are often passed as text/json, so text input is safer.
--- We cast internally.
 CREATE FUNCTION get_all_reports(manager_user_id TEXT)
 RETURNS TABLE (user_id TEXT, level INTEGER) AS $$
   WITH RECURSIVE reports AS (
@@ -23,3 +21,28 @@ RETURNS TABLE (user_id TEXT, level INTEGER) AS $$
   )
   SELECT * FROM reports;
 $$ LANGUAGE SQL SECURITY DEFINER STABLE;
+
+-- Re-create the dropped policies
+-- 1. user_profiles policy
+DROP POLICY IF EXISTS "Profiles readable by self or admins" ON user_profiles;
+CREATE POLICY "Profiles readable by self or admins" ON user_profiles
+FOR SELECT USING (
+  id = auth.uid()::TEXT 
+  OR public.get_user_role(auth.uid()::TEXT) = 'admin'
+  OR EXISTS (
+    -- Managers can see their downline
+    SELECT 1 FROM get_all_reports(auth.uid()::TEXT) r WHERE r.user_id = user_profiles.id
+  )
+);
+
+-- 2. user_skills policy
+DROP POLICY IF EXISTS "User skills readable by owner or admins" ON user_skills;
+CREATE POLICY "User skills readable by owner or admins" ON user_skills
+FOR SELECT USING (
+  user_id = auth.uid()::TEXT 
+  OR public.get_user_role(auth.uid()::TEXT) = 'admin'
+  OR EXISTS (
+    -- Managers can see skills of their downline
+    SELECT 1 FROM get_all_reports(auth.uid()::TEXT) r WHERE r.user_id = user_skills.user_id
+  )
+);
