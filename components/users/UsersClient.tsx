@@ -413,7 +413,7 @@ export function UsersClient({ currentUser }: UsersClientProps) {
                                         </td>
                                         <td className="px-6 py-5">
                                             <div className="flex justify-center">
-                                                {users.some(u => u.manager_id === user.id) ? (
+                                                {(user.role === 'manager' || users.some(u => u.manager_id === user.id) || (user as any).is_manager) ? (
                                                     <div className="flex flex-col items-center gap-1" title="Managing others">
                                                         <Shield className="w-5 h-5 text-green-600 fill-green-50" />
                                                         <span className="text-[10px] font-bold text-green-700 uppercase">Manager</span>

@@ -22,7 +22,16 @@ export async function GET() {
             throw error;
         }
 
-        return NextResponse.json(data);
+        // Compute is_manager for each user
+        // A user is a manager if their ID appears in the manager_id column of ANY user
+        const managerIds = new Set(data?.map(u => u.manager_id).filter(id => id !== null) as string[]);
+
+        const enhancedData = data?.map(user => ({
+            ...user,
+            is_manager: managerIds.has(user.id)
+        }));
+
+        return NextResponse.json(enhancedData);
     } catch (error) {
         const { message, status } = handleApiError(error);
         return new NextResponse(message, { status });
