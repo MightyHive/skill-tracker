@@ -22,14 +22,45 @@ export async function GET() {
             throw error;
         }
 
-        // Compute is_manager for each user
-        // A user is a manager if their ID appears in the manager_id column of ANY user
-        const managerIds = new Set(data?.map(u => u.manager_id).filter(id => id !== null) as string[]);
+        // 1. Build Adjacency List (Manager -> Direct Reports)
+        const reportsMap = new Map<string, string[]>();
+        data?.forEach(u => {
+            if (u.manager_id) {
+                if (!reportsMap.has(u.manager_id)) {
+                    reportsMap.set(u.manager_id, []);
+                }
+                reportsMap.get(u.manager_id)!.push(u.id);
+            }
+        });
 
-        const enhancedData = data?.map(user => ({
-            ...user,
-            is_manager: managerIds.has(user.id)
-        }));
+        // 2. Recursive function to count total downline
+        const memo = new Map<string, number>();
+        const getDownlineCount = (userId: string, visited = new Set<string>()): number => {
+            if (visited.has(userId)) return 0; // Cycle detected
+            if (memo.has(userId)) return memo.get(userId)!;
+
+            visited.add(userId);
+            const directs = reportsMap.get(userId) || [];
+            let count = directs.length; // Count direct reports
+
+            for (const reportId of directs) {
+                // Add the downline of each direct report
+                count += getDownlineCount(reportId, new Set(visited));
+            }
+
+            memo.set(userId, count);
+            return count;
+        };
+
+        // 3. Compute fields for each user
+        const enhancedData = data?.map(user => {
+            const totalTeamMembers = getDownlineCount(user.id);
+            return {
+                ...user,
+                is_manager: totalTeamMembers > 0, // True if they have any downline
+                total_team_members: totalTeamMembers
+            };
+        });
 
         return NextResponse.json(enhancedData);
     } catch (error) {

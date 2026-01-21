@@ -39,6 +39,9 @@ interface Profile {
     manager_id: string | null;
     profile_completeness: number;
     created_at: string;
+    // Computed fields
+    total_team_members?: number;
+    is_manager?: boolean;
 }
 
 interface UsersClientProps {
@@ -414,9 +417,14 @@ export function UsersClient({ currentUser }: UsersClientProps) {
                                         <td className="px-6 py-5">
                                             <div className="flex justify-center">
                                                 {(user.role === 'manager' || users.some(u => u.manager_id === user.id) || (user as any).is_manager) ? (
-                                                    <div className="flex flex-col items-center gap-1" title="Managing others">
+                                                    <div className="flex flex-col items-center gap-1" title={`Managing ${(user as any).total_team_members || 0} members (direct & indirect)`}>
                                                         <Shield className="w-5 h-5 text-green-600 fill-green-50" />
                                                         <span className="text-[10px] font-bold text-green-700 uppercase">Manager</span>
+                                                        {((user as any).total_team_members || 0) > 0 && (
+                                                            <span className="text-[10px] text-green-600 font-medium">
+                                                                {(user as any).total_team_members} Member{((user as any).total_team_members) !== 1 ? 's' : ''}
+                                                            </span>
+                                                        )}
                                                     </div>
                                                 ) : (
                                                     <div className="flex flex-col items-center gap-1" title="Individual contributor">
