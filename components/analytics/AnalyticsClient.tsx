@@ -35,8 +35,15 @@ export function AnalyticsClient({ user }: AnalyticsClientProps) {
     const [drawerOpen, setDrawerOpen] = useState(false);
     const [drawerPeople, setDrawerPeople] = useState<Person[]>([]);
     const [drawerTitle, setDrawerTitle] = useState("");
-    const [allPeople, setAllPeople] = useState(false);
     const { viewMode } = useViewMode();
+    const [allPeople, setAllPeople] = useState(user.role === 'admin' && viewMode === 'admin');
+
+    useEffect(() => {
+        // Sync filter with view mode for Admins
+        if (user.role === 'admin') {
+            setAllPeople(viewMode === 'admin');
+        }
+    }, [viewMode, user.role]);
 
     useEffect(() => {
         loadAnalytics();

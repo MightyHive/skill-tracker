@@ -54,12 +54,38 @@ export async function GET(request: Request) {
     let allowedUserIds: string[] | null = null;
 
     // Logic: 
-    // 1. If user is a manager (role or has reports) AND allPeople is false, show downline
-    // 2. Otherwise show everyone (if admin)
-    if (!allPeople && (isManager || hasReports)) {
-        allowedUserIds = reports;
-    } else if (!isAdmin && !allPeople) {
-        // Safety for managers who might not have reports yet but are marked as manager
+    // 1. If 'allPeople' is true (and user is admin), allowedUserIds remains null (show all).
+    // 2. If 'allPeople' is false OR user is restricted (manager), show downline.
+    // 3. We also respect 'viewAsManager' param from client if provided, treating it as !allPeople.
+
+    // If user is Admin and explicitly wants specific view:
+    const showTeamOnly = !allPeople || viewAsManager || isManager;
+
+    if (showTeamOnly) {
+        // If admin/manager wants team only, but has no reports, they see empty/self?
+        // getManagerDownline returns [self] if no reports.
+        if (isAdmin && !allPeople && !viewAsManager) {
+            // Admin in Admin mode, viewing "My Team" (toggle off) -> Show team.
+            allowedUserIds = reports;
+        } else if (isManager || viewAsManager) {
+            // Manager or Admin-in-Manager-Mode -> Show team.
+            allowedUserIds = reports;
+        } else {
+            // Admin in Admin mode, allPeople=true (default?) -> Show all.
+            // (allowedUserIds stays null)
+        }
+    }
+
+    // Simplified logic:
+    // If strictly manager, always limit.
+    // If admin:
+    //   - If viewAsManager (Nav toggle) is true -> limit to team.
+    //   - If allPeople (Page toggle) is false -> limit to team.
+    //   - Else -> show all.
+
+    const shouldLimitToTeam = isManager || (isAdmin && (viewAsManager || !allPeople));
+
+    if (shouldLimitToTeam) {
         allowedUserIds = reports;
     }
     // If allPeople is true or (admin and !viewAsManager), allowedUserIds stays null (see all)
