@@ -27,12 +27,13 @@ $$ LANGUAGE SQL SECURITY DEFINER STABLE;
 DROP POLICY IF EXISTS "Profiles readable by self or admins" ON user_profiles;
 CREATE POLICY "Profiles readable by self or admins" ON user_profiles
 FOR SELECT USING (
-  id = auth.uid()::text
+  -- Cast column to text to safely handle both UUID and TEXT column types
+  id::text = auth.uid()::text
   OR public.get_user_role(auth.uid()::text) = 'admin'
   OR EXISTS (
     -- Managers can see their downline
-    -- Cast function result to UUID to match table schema if needed
-    SELECT 1 FROM get_all_reports(auth.uid()::text) r WHERE r.user_id::uuid = user_profiles.id
+    -- Compare strict TEXT to TEXT to avoid type mismatch
+    SELECT 1 FROM get_all_reports(auth.uid()::text) r WHERE r.user_id = user_profiles.id::text
   )
 );
 
@@ -40,10 +41,11 @@ FOR SELECT USING (
 DROP POLICY IF EXISTS "User skills readable by owner or admins" ON user_skills;
 CREATE POLICY "User skills readable by owner or admins" ON user_skills
 FOR SELECT USING (
-  user_id = auth.uid()::text
+  -- Cast column to text to safely handle both UUID and TEXT column types
+  user_id::text = auth.uid()::text
   OR public.get_user_role(auth.uid()::text) = 'admin'
   OR EXISTS (
     -- Managers can see skills of their downline
-    SELECT 1 FROM get_all_reports(auth.uid()::text) r WHERE r.user_id::uuid = user_skills.user_id
+    SELECT 1 FROM get_all_reports(auth.uid()::text) r WHERE r.user_id = user_skills.user_id::text
   )
 );
