@@ -12,18 +12,12 @@ export const dynamic = 'force-dynamic';
  * 
  * ⚠️ SECURITY: Only works in development mode
  * ⚠️ This route is disabled in production
- * ⚠️ Temporarily bypasses SSL for local development
  * 
  * Usage:
  * POST /api/test/login
  * Body: { "employee_id": "EMP001" } or { "email": "user@monks.com" }
  */
 
-// DEVELOPMENT ONLY: Bypass SSL certificate validation
-// This is ONLY for the test route and ONLY in development
-if (process.env.NODE_ENV === 'development') {
-    process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
-}
 
 export async function POST(request: Request) {
     // CRITICAL: Only allow in development

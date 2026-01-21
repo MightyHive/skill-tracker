@@ -12,8 +12,17 @@ export default function Error({
     reset: () => void;
 }) {
     useEffect(() => {
+        // SECURITY: Only log detailed errors in development
+        // In production, log minimal info for monitoring without exposing sensitive data
         if (process.env.NODE_ENV === "development") {
             console.error("Error boundary caught:", error);
+        } else {
+            // Production: Log minimal error info (can be sent to monitoring service)
+            console.error("Application error:", {
+                digest: error.digest,
+                timestamp: new Date().toISOString(),
+                // Do NOT log error.message or stack trace in production
+            });
         }
     }, [error]);
 

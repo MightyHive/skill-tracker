@@ -5,9 +5,12 @@ import { NextResponse, type NextRequest } from "next/server";
 const ALLOWED_DOMAIN = process.env.ALLOWED_EMAIL_DOMAIN || "monks.com";
 
 // Development logging helper
+// SECURITY: Console logs are disabled in production to prevent information leakage
 const isDev = process.env.NODE_ENV === 'development';
 const log = (...args: unknown[]) => {
-    if (isDev) console.log('🔐 [MIDDLEWARE]', ...args);
+    if (isDev) {
+        console.log('🔐 [MIDDLEWARE]', ...args);
+    }
 };
 
 export async function middleware(request: NextRequest) {
