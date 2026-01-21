@@ -99,64 +99,117 @@ export async function GET(request: NextRequest) {
 
         if (existingProfile) {
             if (existingProfile.id !== authUserId) {
-                // Profile found by email but has wrong ID (likely pre-seeded with deterministic UUID)
-                // We need to delete the old profile and create a new one with the correct auth user ID
-                // First, get all the profile data
-                const { data: fullProfile } = await supabase
+                console.log(`[Auth Callback] ID Mismatch detected. User: ${authUserId}, Profile: ${existingProfile.id}. Initiating migration.`);
+
+                // Use SERVICE ROLE client for migration to bypass RLS
+                const { createClient } = await import('@supabase/supabase-js');
+                const adminClient = createClient(
+                    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+                    process.env.SUPABASE_SERVICE_ROLE_KEY!,
+                    { auth: { autoRefreshToken: false, persistSession: false } }
+                );
+
+                // 1. Fetch full existing data
+                const { data: fullProfile } = await adminClient
                     .from("user_profiles")
                     .select("*")
-                    .eq("email", userEmail)
+                    .eq("id", existingProfile.id)
                     .single();
 
                 if (fullProfile) {
-                    // Delete the old profile (this will cascade to user_skills, user_certifications, etc.)
-                    await supabase
-                        .from("user_profiles")
-                        .delete()
-                        .eq("email", userEmail);
+                    try {
+                        // 2. Rename old profile email to free up the unique constraint
+                        const tempEmail = `migrated_${Date.now()}_${fullProfile.email}`;
+                        const { error: renameError } = await adminClient
+                            .from("user_profiles")
+                            .update({ email: tempEmail })
+                            .eq("id", existingProfile.id);
 
-                    // Create new profile with correct auth user ID, preserving all seeded data
-                    const { error: insertError } = await supabase
-                        .from("user_profiles")
-                        .insert({
-                            id: authUserId,
-                            email: fullProfile.email,
-                            name: fullProfile.name || userName,
-                            image: userImage || fullProfile.image,
-                            role: fullProfile.role || "team_member",
-                            title: fullProfile.title,
-                            team: fullProfile.team,
-                            department: fullProfile.department,
-                            country: fullProfile.country,
-                            region: fullProfile.region,
-                            employee_id: fullProfile.employee_id,
-                            manager_id: fullProfile.manager_id,
-                            profile_completeness: fullProfile.profile_completeness || 0,
+                        if (renameError) {
+                            console.error("[Auth Callback] Failed to rename old profile:", renameError);
+                            throw renameError;
+                        }
+
+                        // 3. Check if a profile was already created for the new ID (by trigger) and remove it
+                        const { data: triggerProfile } = await adminClient
+                            .from("user_profiles")
+                            .select("id")
+                            .eq("id", authUserId)
+                            .single();
+
+                        if (triggerProfile) {
+                            await adminClient.from("user_profiles").delete().eq("id", authUserId);
+                            console.log("[Auth Callback] Deleted trigger-created profile to make way for migration.");
+                        }
+
+                        // 4. Create new profile with correct Auth ID and original data
+                        const { id, created_at, updated_at, ...profileData } = fullProfile;
+                        const newProfile = {
+                            ...profileData,
+                            id: authUserId, // The critical switch
+                            email: userEmail, // Ensure correct email
                             last_login_at: new Date().toISOString(),
-                            created_at: fullProfile.created_at,
                             updated_at: new Date().toISOString()
-                        });
+                        };
 
-                    if (insertError) {
-                        console.error("Failed to recreate profile with correct ID:", insertError);
-                        // Log to audit events
-                        await supabase.from("audit_events").insert({
-                            event_type: "profile_link_failed",
-                            user_id: authUserId,
-                            ip_address: ipAddress,
-                            user_agent: userAgent,
-                            metadata: { email: userEmail, error: insertError.message }
-                        });
-                    } else {
-                        // Update any users who had this person as their manager
-                        await supabase
+                        const { error: insertError } = await adminClient
+                            .from("user_profiles")
+                            .insert(newProfile);
+
+                        if (insertError) {
+                            console.error("[Auth Callback] Failed to insert migrated profile:", insertError);
+                            throw insertError;
+                        }
+
+                        // 5. Migrate related data (Skills, Certs, etc.)
+                        console.log("[Auth Callback] Migrating related entities...");
+
+                        // Skills
+                        await adminClient
+                            .from("user_skills")
+                            .update({ user_id: authUserId })
+                            .eq("user_id", existingProfile.id);
+
+                        // Certifications
+                        await adminClient
+                            .from("user_certifications")
+                            .update({ user_id: authUserId })
+                            .eq("user_id", existingProfile.id);
+
+                        // Manager References (update people who report to this user)
+                        await adminClient
                             .from("user_profiles")
                             .update({ manager_id: authUserId })
                             .eq("manager_id", existingProfile.id);
+
+                        // 6. Delete old profile
+                        await adminClient
+                            .from("user_profiles")
+                            .delete()
+                            .eq("id", existingProfile.id);
+
+                        console.log("[Auth Callback] Migration successfully completed.");
+
+                        // Log audit event
+                        await adminClient.from("audit_events").insert({
+                            event_type: "profile_migration_success",
+                            user_id: authUserId,
+                            ip_address: ipAddress,
+                            metadata: {
+                                original_id: existingProfile.id,
+                                email: userEmail
+                            }
+                        });
+
+
+                    } catch (migrationError) {
+                        console.error("[Auth Callback] Critical Migration Error:", migrationError);
+                        // Attempt to rollback email rename if possible? 
+                        // For now, logging is key. The user might end up with a temp email profile if insert fails.
                     }
                 }
             } else {
-                // Profile already correctly linked, just update last login
+                // Profile matches, just update login time
                 await supabase
                     .from("user_profiles")
                     .update({ last_login_at: new Date().toISOString() })

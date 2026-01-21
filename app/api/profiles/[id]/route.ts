@@ -16,6 +16,7 @@ export async function GET(
         return new NextResponse("Unauthorized", { status: 401 });
     }
 
+
     try {
         if (session.user.id !== params.id && !["manager", "admin"].includes(session.user.role)) {
             return new NextResponse("Forbidden", { status: 403 });
@@ -32,6 +33,77 @@ export async function GET(
             `)
             .eq("id", params.id)
             .single();
+
+        // RECOVERY LOGIC: If profile not found by ID, but user is logged in, try to find by EMAIL and recover
+        if ((error && error.code === 'PGRST116') || !data) {
+            // Check if we can find the user by email (e.g. manually seeded case)
+            if (session.user.id === params.id && session.user.email) {
+                // Use admin client to bypass RLS for recovery check
+                const { createClient: createAdminClient } = await import('@supabase/supabase-js');
+                const adminClient = createAdminClient(
+                    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+                    process.env.SUPABASE_SERVICE_ROLE_KEY!,
+                    { auth: { persistSession: false, autoRefreshToken: false } }
+                );
+
+                const { data: lostProfile } = await adminClient
+                    .from("user_profiles")
+                    .select('*')
+                    .ilike('email', session.user.email)
+                    .single();
+
+                if (lostProfile) {
+                    console.log(`[Profile Recovery] Found detached profile for ${session.user.email}. Migrating ${lostProfile.id} -> ${session.user.id}`);
+
+                    // 1. Rename old profile email to allow new profile insertion (Unique constraint)
+                    const tempEmail = `migrated_${Date.now()}_${lostProfile.email}`;
+                    const { error: renameError } = await adminClient
+                        .from('user_profiles')
+                        .update({ email: tempEmail })
+                        .eq('id', lostProfile.id);
+
+                    if (renameError) {
+                        console.error('[Profile Recovery] Failed to rename old profile:', renameError);
+                        throw renameError;
+                    }
+
+                    // 2. Insert new profile with correct ID and Original Email
+                    const newProfileData = { ...lostProfile, id: session.user.id, email: session.user.email }; // Ensure email is correct
+                    const { error: insertError } = await adminClient
+                        .from('user_profiles')
+                        .insert(newProfileData);
+
+                    if (insertError) {
+                        console.error('[Profile Recovery] Failed to insert new profile:', insertError);
+                        // Attempt rollback
+                        await adminClient.from('user_profiles').update({ email: session.user.email }).eq('id', lostProfile.id);
+                        throw insertError;
+                    }
+
+                    // 3. Move related data to new ID
+                    // Move Skills
+                    await adminClient.from('user_skills')
+                        .update({ user_id: session.user.id })
+                        .eq('user_id', lostProfile.id);
+
+                    // Move Certifications
+                    await adminClient.from('user_certifications')
+                        .update({ user_id: session.user.id })
+                        .eq('user_id', lostProfile.id);
+
+                    // Move Management relationships (if this user was a manager)
+                    await adminClient.from('user_profiles')
+                        .update({ manager_id: session.user.id })
+                        .eq('manager_id', lostProfile.id);
+
+                    // 4. Delete old profile (now empty of relations and with temp email)
+                    await adminClient.from('user_profiles').delete().eq('id', lostProfile.id);
+
+                    console.log('[Profile Recovery] Successfully migrated profile.');
+                    return NextResponse.json(newProfileData);
+                }
+            }
+        }
 
         if (error) {
             console.error("Profile fetch error:", {
