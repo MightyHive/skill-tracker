@@ -110,25 +110,6 @@ export function SkillManagementClient({ user }: SkillManagementClientProps) {
         setDeleteDialogOpen(true);
     };
 
-    const handleToggleActive = async (skillId: string, isActive: boolean) => {
-        try {
-            const response = await fetch(`/api/admin/skills/${skillId}`, {
-                method: "PUT",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ is_active: isActive }),
-            });
-
-            if (!response.ok) {
-                throw new Error("Failed to update skill status");
-            }
-
-            toast.success(isActive ? "Skill activated" : "Skill paused");
-            loadData();
-        } catch (error) {
-            toast.error("Failed to update skill status");
-        }
-    };
-
     if (loading) {
         return (
             <div className="flex items-center justify-center py-20">
@@ -270,7 +251,6 @@ export function SkillManagementClient({ user }: SkillManagementClientProps) {
                                                             skill={skill}
                                                             usageStats={usageStats[skill.id] || null}
                                                             onEdit={handleEdit}
-                                                            onToggleActive={handleToggleActive}
                                                             onDelete={handleDelete}
                                                         />
                                                     ))}

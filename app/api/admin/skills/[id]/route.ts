@@ -23,7 +23,7 @@ export async function PUT(
 
     try {
         const body = await request.json();
-        const { name, category, description, is_active } = body;
+        const { name, category, description } = body;
 
         // Check if skill exists
         const { data: existing, error: fetchError } = await supabase
@@ -54,7 +54,6 @@ export async function PUT(
         if (name !== undefined) updates.name = name;
         if (category !== undefined) updates.category = category;
         if (description !== undefined) updates.description = description;
-        if (is_active !== undefined) updates.is_active = is_active;
 
         // Update the skill
         const { data, error } = await supabase

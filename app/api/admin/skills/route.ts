@@ -45,7 +45,6 @@ export async function POST(request: Request) {
                 name,
                 category,
                 description: description || null,
-                is_active: true
             })
             .select()
             .single();
