@@ -2,8 +2,8 @@ import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 
-// Allowed email domain
-const ALLOWED_DOMAIN = process.env.ALLOWED_EMAIL_DOMAIN || "monks.com";
+// Allowed email domains
+const ALLOWED_DOMAINS = ["monks.com", "mediamonks.com", "jam3.com", "mightyhive.com"];
 
 export async function GET(request: NextRequest) {
     const requestUrl = new URL(request.url);
@@ -64,12 +64,15 @@ export async function GET(request: NextRequest) {
     }
 
     // Validate email domain (secondary check, primary is in middleware)
-    if (data.user && data.user.email && !data.user.email.endsWith(`@${ALLOWED_DOMAIN}`)) {
+    const userEmail = data.user?.email?.toLowerCase() || "";
+    const hasValidDomain = ALLOWED_DOMAINS.some(domain => userEmail.endsWith(`@${domain}`));
+
+    if (data.user && !hasValidDomain) {
         // Sign out the user immediately
         await supabase.auth.signOut();
 
         const errorUrl = `${origin}/login?error=invalid_domain&message=${encodeURIComponent(
-            `Only @${ALLOWED_DOMAIN} email addresses are allowed`
+            `Only company email addresses (@monks.com, @mediamonks.com, etc.) are allowed`
         )}`;
         return NextResponse.redirect(errorUrl);
     }
@@ -80,22 +83,87 @@ export async function GET(request: NextRequest) {
         "unknown";
     const userAgent = request.headers.get("user-agent") || "unknown";
 
-    // Log successful authentication to audit events
-    if (data.user) {
+    // Ensure user profile exists and is linked correctly
+    if (data.user?.email) {
+        const authUserId = data.user.id;
+        const userEmail = data.user.email;
+        const userName = data.user.user_metadata?.name || userEmail.split("@")[0];
+        const userImage = data.user.user_metadata?.avatar_url || data.user.user_metadata?.picture;
+
+        // 1. Check for existing profile by email (pre-seeded or already created)
+        const { data: existingProfile } = await supabase
+            .from("user_profiles")
+            .select("id, email, role")
+            .eq("email", userEmail)
+            .single();
+
+        if (existingProfile) {
+            if (existingProfile.id !== authUserId) {
+                // Profile found by email but has wrong ID (likely pre-seeded with deterministic UUID)
+                // Link it to the current auth user ID
+                const { error: updateError } = await supabase
+                    .from("user_profiles")
+                    .update({
+                        id: authUserId,
+                        last_login_at: new Date().toISOString(),
+                        updated_at: new Date().toISOString()
+                    })
+                    .eq("email", userEmail);
+
+                if (updateError) {
+                    console.error("Failed to link pre-seeded profile:", updateError);
+                    // Log to audit events
+                    await supabase.from("audit_events").insert({
+                        event_type: "profile_link_failed",
+                        user_id: authUserId,
+                        ip_address: ipAddress,
+                        user_agent: userAgent,
+                        metadata: { email: userEmail, error: updateError.message }
+                    });
+                } else {
+                    // Manual "cascade" for manager_id (backup for DB constraint)
+                    await supabase
+                        .from("user_profiles")
+                        .update({ manager_id: authUserId })
+                        .eq("manager_id", existingProfile.id);
+                }
+            } else {
+                // Profile already correctly linked, just update last login
+                await supabase
+                    .from("user_profiles")
+                    .update({ last_login_at: new Date().toISOString() })
+                    .eq("id", authUserId);
+            }
+        } else {
+            // 2. No profile found by email, create a new one
+            // This is a safety net if the DB trigger hasn't fired or failed
+            await supabase
+                .from("user_profiles")
+                .insert({
+                    id: authUserId,
+                    email: userEmail,
+                    name: userName,
+                    image: userImage,
+                    role: "team_member",
+                    last_login_at: new Date().toISOString()
+                });
+        }
+
+        // Log successful login
         try {
             await supabase.from("audit_events").insert({
                 event_type: "login_success",
-                user_id: data.user.id,
+                user_id: authUserId,
                 ip_address: ipAddress,
                 user_agent: userAgent,
                 metadata: {
-                    email: data.user.email,
+                    email: userEmail,
                     provider: data.user.app_metadata?.provider || "unknown",
                     timestamp: new Date().toISOString(),
                 },
             });
         } catch {
-            // Don't fail auth if audit logging fails
+            // Ignore audit logging errors
         }
     }
 

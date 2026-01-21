@@ -70,7 +70,11 @@ export async function middleware(request: NextRequest) {
         log(`✅ User authenticated: ${user.email} (ID: ${user.id})`);
 
         // SECURITY: Validate email domain
-        if (!user.email?.endsWith(`@${ALLOWED_DOMAIN}`)) {
+        const allowedDomains = ["monks.com", "mediamonks.com", "jam3.com", "mightyhive.com"];
+        const userEmail = user.email?.toLowerCase() || "";
+        const hasValidDomain = allowedDomains.some(domain => userEmail.endsWith(`@${domain}`));
+
+        if (!hasValidDomain) {
             log(`🚫 Invalid email domain: ${user.email}`);
 
             // Sign out user with invalid domain
@@ -79,7 +83,7 @@ export async function middleware(request: NextRequest) {
             // Redirect to login with error
             const redirectUrl = new URL("/login", request.url);
             redirectUrl.searchParams.set("error", "invalid_domain");
-            redirectUrl.searchParams.set("message", `Only @${ALLOWED_DOMAIN} emails are allowed`);
+            redirectUrl.searchParams.set("message", `Only company emails (@monks.com, @mediamonks.com, etc.) are allowed`);
             return NextResponse.redirect(redirectUrl);
         }
 
