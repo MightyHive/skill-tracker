@@ -21,10 +21,10 @@ export async function POST(req: NextRequest) {
         }
 
         // Get the base URL for the platform
-        const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://skilltracker.monks.com";
+        const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://skill-tracker-eosin.vercel.app";
 
         // Create the skills page URL with not-informed filter
-        const skillsUrl = `${baseUrl}/skills?status=not-informed`;
+        const skillsUrl = `${baseUrl}/skills?filter=not-informed`;
 
         // Send emails using the email service
         const { sendBatchEmails } = await import("@/lib/email-service");

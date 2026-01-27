@@ -10,11 +10,11 @@ async function sendTestEmail() {
     console.log('Configuration:');
     console.log('  From:', process.env.GMAIL_USER);
     console.log('  To: yoann.leny@monks.com');
-    console.log('  NEXT_PUBLIC_SITE_URL:', process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000');
+    console.log('  NEXT_PUBLIC_SITE_URL:', process.env.NEXT_PUBLIC_SITE_URL || 'https://skill-tracker-eosin.vercel.app');
     console.log('');
 
-    const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
-    const skillsUrl = `${baseUrl}/skills?status=not-informed`;
+    const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://skill-tracker-eosin.vercel.app';
+    const skillsUrl = `${baseUrl}/skills?filter=not-informed`;
 
     const htmlContent = `
 <!DOCTYPE html>
