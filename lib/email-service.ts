@@ -1,4 +1,4 @@
-import nodemailer from 'nodemailer';
+import * as nodemailer from 'nodemailer';
 
 /**
  * Email service for sending skill assessment reminders
@@ -18,18 +18,22 @@ interface EmailOptions {
 function createTransporter() {
     // Option 1: Gmail SMTP (for development/simple setup)
     if (process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD) {
-        return nodemailer.createTransporter({
+        return nodemailer.createTransport({
             service: 'gmail',
             auth: {
                 user: process.env.GMAIL_USER,
                 pass: process.env.GMAIL_APP_PASSWORD,
             },
+            tls: {
+                // For development - accept self-signed certificates
+                rejectUnauthorized: process.env.NODE_ENV === 'production'
+            }
         });
     }
 
     // Option 2: Google Workspace SMTP (for production)
     if (process.env.GOOGLE_WORKSPACE_USER && process.env.GOOGLE_WORKSPACE_PASSWORD) {
-        return nodemailer.createTransporter({
+        return nodemailer.createTransport({
             host: 'smtp.gmail.com',
             port: 587,
             secure: false, // true for 465, false for other ports
@@ -42,7 +46,7 @@ function createTransporter() {
 
     // Fallback: Log to console (development mode)
     console.warn('⚠️  No email configuration found. Emails will be logged to console.');
-    return nodemailer.createTransporter({
+    return nodemailer.createTransport({
         streamTransport: true,
         newline: 'unix',
         buffer: true,
@@ -74,12 +78,12 @@ export async function sendEmail(options: EmailOptions): Promise<boolean> {
         const info = await transporter.sendMail(mailOptions);
 
         // If using stream transport (dev mode), log the email
-        if (info.message) {
+        if ((info as any).message) {
             console.log('📧 Email (DEV MODE - Not actually sent):');
             console.log('To:', options.to);
             console.log('Subject:', options.subject);
             console.log('---');
-            console.log(info.message.toString());
+            console.log((info as any).message.toString());
             console.log('---');
         } else {
             console.log('✅ Email sent successfully:', info.messageId);
