@@ -27,7 +27,7 @@ export async function GET(
             .from("user_profiles")
             .select(`
                 id, email, name, image, role, title, team, department, 
-                country, region, employee_id, manager_id,
+                country, region, employee_id, manager_id, manager_name,
                 profile_completeness, created_at, updated_at,
                 manager:user_profiles!manager_id(name)
             `)
