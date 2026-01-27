@@ -26,31 +26,28 @@ export async function POST(req: NextRequest) {
         // Create the skills page URL with not-informed filter
         const skillsUrl = `${baseUrl}/skills?status=not-informed`;
 
-        // Create email content
-        const emailPromises = emails.map(async (email: string) => {
-            const htmlContent = generateEmailHTML(skillsUrl, userName || session.user.name);
-            const textContent = generateEmailText(skillsUrl);
+        // Send emails using the email service
+        const { sendBatchEmails } = await import("@/lib/email-service");
 
-            // Here you would integrate with your email service (SendGrid, AWS SES, etc.)
-            // For now, we'll return success
-            // Example with SendGrid:
-            // await sendEmail({
-            //     to: email,
-            //     from: 'noreply@monks.com',
-            //     subject: '⏰ Reminder: Complete Your Skills Assessment',
-            //     html: htmlContent,
-            //     text: textContent
-            // });
+        const results = await sendBatchEmails(
+            emails,
+            "⏰ Reminder: Complete Your Skills Assessment",
+            (email) => generateEmailHTML(skillsUrl, userName || session.user.name),
+            (email) => generateEmailText(skillsUrl),
+            200 // 200ms delay between emails to avoid rate limiting
+        );
 
-            return { email, status: "sent" };
-        });
-
-        const results = await Promise.all(emailPromises);
+        // Check if any emails failed
+        if (results.failed.length > 0) {
+            console.error(`Failed to send ${results.failed.length} emails:`, results.failed);
+        }
 
         return NextResponse.json({
             success: true,
-            message: `Reminder sent to ${emails.length} user(s)`,
-            results
+            message: `Reminder sent to ${results.sent.length} user(s)`,
+            sent: results.sent.length,
+            failed: results.failed.length,
+            failedEmails: results.failed
         });
 
     } catch (error) {
