@@ -12,7 +12,7 @@ RETURNS TABLE (
     email TEXT,
     old_role TEXT,
     new_role TEXT,
-    direct_reports_count INTEGER
+    direct_reports_count BIGINT  -- FIXED: Changed from INTEGER to BIGINT to match COUNT() return type
 ) AS $$
 BEGIN
     RETURN QUERY
