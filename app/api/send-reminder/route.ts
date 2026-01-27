@@ -97,12 +97,11 @@ function generateEmailHTML(skillsUrl: string, senderName: string): string {
                             
                             <div style="background-color: #f1f5f9; border-left: 4px solid #3b82f6; padding: 20px; border-radius: 8px; margin: 30px 0;">
                                 <p style="color: #1e293b; font-size: 15px; font-weight: 600; margin: 0 0 8px 0;">📊 What you need to do:</p>
-                                <ul style="color: #475569; font-size: 15px; line-height: 1.8; margin: 0; padding-left: 20px;">
-                                    <li>Review the skills relevant to your role</li>
-                                    <li>Rate your proficiency level (1-4)</li>
+                                <ol style="color: #475569; font-size: 15px; line-height: 1.8; margin: 0; padding-left: 20px;">
+                                    <li>Rate your proficiency level</li>
                                     <li>Mark skills you want to learn</li>
                                     <li>Add any certifications you have</li>
-                                </ul>
+                                </ol>
                             </div>
                             
                             <p style="color: #475569; font-size: 16px; line-height: 1.6; margin: 0 0 30px 0;">
@@ -159,10 +158,9 @@ Hi there,
 We noticed you haven't completed your skills assessment yet. Your input is valuable in helping us understand our team's collective expertise and identify opportunities for growth and collaboration.
 
 What you need to do:
-• Review the skills relevant to your role
-• Rate your proficiency level (1-4)
-• Mark skills you want to learn
-• Add any certifications you have
+1. Rate your proficiency level
+2. Mark skills you want to learn
+3. Add any certifications you have
 
 Complete your skills assessment here:
 ${skillsUrl}
