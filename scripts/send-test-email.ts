@@ -1,0 +1,159 @@
+// Send a test email to verify the configuration
+import { config } from 'dotenv';
+import { sendEmail } from '../lib/email-service';
+
+// Load environment variables from .env.local
+config({ path: '.env.local' });
+
+async function sendTestEmail() {
+    console.log('📧 Sending test email...\n');
+    console.log('Configuration:');
+    console.log('  From:', process.env.GMAIL_USER);
+    console.log('  To: yoann.leny@monks.com');
+    console.log('  NEXT_PUBLIC_SITE_URL:', process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000');
+    console.log('');
+
+    const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+    const skillsUrl = `${baseUrl}/skills?status=not-informed`;
+
+    const htmlContent = `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Complete Your Skills Assessment</title>
+</head>
+<body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background-color: #f8fafc;">
+    <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f8fafc; padding: 40px 20px;">
+        <tr>
+            <td align="center">
+                <table width="600" cellpadding="0" cellspacing="0" style="background-color: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);">
+                    <!-- Header -->
+                    <tr>
+                        <td style="background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); padding: 40px 40px 60px 40px; text-align: center;">
+                            <div style="background-color: rgba(255, 255, 255, 0.2); width: 80px; height: 80px; border-radius: 20px; margin: 0 auto 20px; display: inline-block;">
+                                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-top: 20px;">
+                                    <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+                                </svg>
+                            </div>
+                            <h1 style="color: #ffffff; font-size: 28px; font-weight: 800; margin: 0 0 12px 0; letter-spacing: -0.5px;">Skills Assessment Reminder</h1>
+                            <p style="color: rgba(255, 255, 255, 0.9); font-size: 16px; margin: 0; font-weight: 500;">Help us understand your expertise</p>
+                        </td>
+                    </tr>
+                    
+                    <!-- Content -->
+                    <tr>
+                        <td style="padding: 40px;">
+                            <p style="color: #0f172a; font-size: 16px; line-height: 1.6; margin: 0 0 20px 0;">Hi there,</p>
+                            
+                            <p style="color: #475569; font-size: 16px; line-height: 1.6; margin: 0 0 20px 0;">
+                                We noticed you haven't completed your skills assessment yet. Your input is valuable in helping us understand our team's collective expertise and identify opportunities for growth and collaboration.
+                            </p>
+                            
+                            <div style="background-color: #f1f5f9; border-left: 4px solid #3b82f6; padding: 20px; border-radius: 8px; margin: 30px 0;">
+                                <p style="color: #1e293b; font-size: 15px; font-weight: 600; margin: 0 0 8px 0;">📊 What you need to do:</p>
+                                <ul style="color: #475569; font-size: 15px; line-height: 1.8; margin: 0; padding-left: 20px;">
+                                    <li>Review the skills relevant to your role</li>
+                                    <li>Rate your proficiency level (1-4)</li>
+                                    <li>Mark skills you want to learn</li>
+                                    <li>Add any certifications you have</li>
+                                </ul>
+                            </div>
+                            
+                            <p style="color: #475569; font-size: 16px; line-height: 1.6; margin: 0 0 30px 0;">
+                                We've made it easy for you! Click the button below to go directly to your skills assessment page, where you'll see only the skills that need your attention.
+                            </p>
+                            
+                            <!-- CTA Button -->
+                            <table width="100%" cellpadding="0" cellspacing="0">
+                                <tr>
+                                    <td align="center" style="padding: 20px 0;">
+                                        <a href="${skillsUrl}" style="display: inline-block; background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); color: #ffffff; text-decoration: none; padding: 16px 40px; border-radius: 12px; font-size: 16px; font-weight: 700; box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);">
+                                            Complete My Skills Assessment →
+                                        </a>
+                                    </td>
+                                </tr>
+                            </table>
+                            
+                            <p style="color: #64748b; font-size: 14px; line-height: 1.6; margin: 30px 0 0 0; text-align: center;">
+                                ⏱️ This should only take 5-10 minutes
+                            </p>
+                        </td>
+                    </tr>
+                    
+                    <!-- Footer -->
+                    <tr>
+                        <td style="background-color: #f8fafc; padding: 30px 40px; border-top: 1px solid #e2e8f0;">
+                            <p style="color: #64748b; font-size: 13px; line-height: 1.6; margin: 0 0 12px 0;">
+                                Thank you for contributing to our team's success! 🙌
+                            </p>
+                            <p style="color: #94a3b8; font-size: 12px; line-height: 1.5; margin: 0;">
+                                This is a TEST reminder sent via the Skills Tracker platform.
+                            </p>
+                            <p style="color: #cbd5e1; font-size: 11px; line-height: 1.5; margin: 12px 0 0 0;">
+                                If the button doesn't work, copy and paste this link into your browser:<br>
+                                <a href="${skillsUrl}" style="color: #3b82f6; text-decoration: none;">${skillsUrl}</a>
+                            </p>
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>
+    `;
+
+    const textContent = `
+Skills Assessment Reminder
+
+Hi there,
+
+We noticed you haven't completed your skills assessment yet. Your input is valuable in helping us understand our team's collective expertise and identify opportunities for growth and collaboration.
+
+What you need to do:
+• Review the skills relevant to your role
+• Rate your proficiency level (1-4)
+• Mark skills you want to learn
+• Add any certifications you have
+
+Complete your skills assessment here:
+${skillsUrl}
+
+This should only take 5-10 minutes.
+
+Thank you for contributing to our team's success!
+
+---
+This is a TEST reminder sent via the Skills Tracker platform.
+    `;
+
+    try {
+        await sendEmail({
+            to: 'yoann.leny@monks.com',
+            subject: '⏰ TEST: Skills Assessment Reminder',
+            html: htmlContent,
+            text: textContent
+        });
+
+        console.log('\n✅ Test email sent successfully!');
+        console.log('📬 Check your inbox: yoann.leny@monks.com');
+        console.log('📁 Also check your spam/junk folder');
+        console.log('');
+        console.log('If you don\'t receive it:');
+        console.log('  1. Check spam folder');
+        console.log('  2. Verify App Password is correct');
+        console.log('  3. Check Gmail "Less secure app access" settings');
+        console.log('  4. Try sending from Gmail web to verify account works');
+    } catch (error) {
+        console.error('\n❌ Failed to send test email:', error);
+        console.error('\nPossible issues:');
+        console.error('  1. App Password might be incorrect');
+        console.error('  2. Gmail account might be blocked');
+        console.error('  3. Network/firewall issues');
+        console.error('  4. Gmail SMTP might be disabled');
+    }
+}
+
+sendTestEmail().catch(console.error);
