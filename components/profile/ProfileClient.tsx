@@ -234,7 +234,7 @@ export function ProfileClient({ user }: ProfileClientProps) {
                                     </div>
                                     <div className="flex items-center gap-2.5 p-2 bg-[#F8FAFC] rounded-2xl border border-[#E2E8F0] overflow-hidden">
                                         <UserCheck className="w-4 h-4 text-[#64748B]" />
-                                        <span className="text-[11px] font-bold text-[#0F172A] truncate">{profile?.manager?.name || "No Manager"}</span>
+                                        <span className="text-[11px] font-bold text-[#0F172A] truncate">{profile?.manager?.name || profile?.manager_name || "No Manager"}</span>
                                     </div>
                                 </div>
                             </div>

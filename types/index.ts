@@ -23,6 +23,7 @@ export interface UserProfile {
     region?: string;
     employee_id?: string;
     manager_id?: string;
+    manager_name?: string;  // Manager name from BigQuery (even if not linked)
     manager?: {
         name: string;
     };
