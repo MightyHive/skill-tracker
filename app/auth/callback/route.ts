@@ -201,6 +201,18 @@ export async function GET(request: NextRequest) {
                             }
                         });
 
+                        // Enrich profile from BigQuery if needed
+                        try {
+                            await adminClient.rpc("enrich_profile_on_login", {
+                                p_user_id: authUserId,
+                                p_email: userEmail
+                            });
+                            console.log("[Auth Callback] Profile enrichment completed after migration.");
+                        } catch (enrichError) {
+                            console.error("[Auth Callback] Enrichment failed after migration:", enrichError);
+                            // Continue - don't block login if enrichment fails
+                        }
+
 
                     } catch (migrationError) {
                         console.error("[Auth Callback] Critical Migration Error:", migrationError);
@@ -209,11 +221,23 @@ export async function GET(request: NextRequest) {
                     }
                 }
             } else {
-                // Profile matches, just update login time
+                // Profile matches, update login time
                 await supabase
                     .from("user_profiles")
                     .update({ last_login_at: new Date().toISOString() })
                     .eq("id", authUserId);
+
+                // Enrich profile from BigQuery if needed
+                try {
+                    await supabase.rpc("enrich_profile_on_login", {
+                        p_user_id: authUserId,
+                        p_email: userEmail
+                    });
+                    console.log("[Auth Callback] Profile enrichment completed for existing user.");
+                } catch (enrichError) {
+                    console.error("[Auth Callback] Enrichment failed:", enrichError);
+                    // Continue - don't block login if enrichment fails
+                }
             }
         } else {
             // 2. No profile found by email, create a new one
@@ -228,6 +252,18 @@ export async function GET(request: NextRequest) {
                     role: "team_member",
                     last_login_at: new Date().toISOString()
                 });
+
+            // Enrich profile from BigQuery if needed
+            try {
+                await supabase.rpc("enrich_profile_on_login", {
+                    p_user_id: authUserId,
+                    p_email: userEmail
+                });
+                console.log("[Auth Callback] Profile enrichment completed for new user.");
+            } catch (enrichError) {
+                console.error("[Auth Callback] Enrichment failed for new user:", enrichError);
+                // Continue - don't block login if enrichment fails
+            }
         }
 
         // Log successful login
