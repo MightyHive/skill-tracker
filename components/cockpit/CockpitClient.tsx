@@ -15,6 +15,8 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { useViewMode } from "@/contexts/ViewModeContext";
 import { SlackButton } from "@/components/ui/SlackButton";
+import { SendReminderDialog } from "@/components/cockpit/SendReminderDialog";
+
 
 interface CockpitClientProps {
     user: {
@@ -27,6 +29,12 @@ export function CockpitClient({ user }: CockpitClientProps) {
     const [loading, setLoading] = useState(true);
     const [cockpitData, setCockpitData] = useState<any[]>([]);
     const { viewMode } = useViewMode();
+
+    // Dialog state
+    const [dialogOpen, setDialogOpen] = useState(false);
+    const [selectedEmails, setSelectedEmails] = useState<string[]>([]);
+    const [selectedNames, setSelectedNames] = useState<string[]>([]);
+    const [isBulkReminder, setIsBulkReminder] = useState(false);
 
     useEffect(() => {
         loadCockpitData();
@@ -59,29 +67,52 @@ export function CockpitClient({ user }: CockpitClientProps) {
         };
     }, [cockpitData]);
 
-    const sendReminder = (email: string) => {
-        const subject = "Reminder: Please update your Skills Tracker profile";
-        const body = "Hi,\n\nPlease take a moment to update your proficiency levels and certifications in our Skills Tracker. Your contribution helps us understand our team's collective expertise.\n\nThank you!";
-        window.location.href = `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    const openReminderDialog = (email: string, name: string) => {
+        setSelectedEmails([email]);
+        setSelectedNames([name]);
+        setIsBulkReminder(false);
+        setDialogOpen(true);
     };
 
-    const sendBulkReminder = () => {
+    const openBulkReminderDialog = () => {
         if (!cockpitData.length || !cockpitData[0].people) return;
 
-        // Get unique people with less than 100% progress
-        // Ensure we only look at unique people once (using first category is safe as people are same across cats)
         const pendingUsers = cockpitData[0].people.filter((p: any) => p.progress < 100);
 
         if (pendingUsers.length === 0) {
-            toast.success("Everyone is compliant!");
+            toast.success("Everyone is compliant! 🎉");
             return;
         }
 
-        const bccEmails = pendingUsers.map((p: any) => p.email).join(',');
-        const subject = "Reminder: Please complete your Skills Tracker profile";
-        const body = "Hi Team,\n\nPlease take a moment to update your proficiency levels and certifications in our Skills Tracker. Your contribution helps us understand our team's collective expertise.\n\nThank you!";
+        setSelectedEmails(pendingUsers.map((p: any) => p.email));
+        setSelectedNames(pendingUsers.map((p: any) => p.name));
+        setIsBulkReminder(true);
+        setDialogOpen(true);
+    };
 
-        window.location.href = `mailto:?bcc=${bccEmails}&subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    const sendReminderEmails = async () => {
+        try {
+            const result = await apiCall("/api/send-reminder", {
+                method: "POST",
+                body: JSON.stringify({
+                    emails: selectedEmails,
+                    userName: user.id
+                })
+            });
+
+            if (result?.success) {
+                toast.success(
+                    isBulkReminder
+                        ? `Reminder sent to ${selectedEmails.length} team member${selectedEmails.length > 1 ? "s" : ""}! 📧`
+                        : `Reminder sent to ${selectedNames[0]}! 📧`
+                );
+            } else {
+                throw new Error("Failed to send reminders");
+            }
+        } catch (error) {
+            console.error("Error sending reminders:", error);
+            toast.error("Failed to send reminder emails. Please try again.");
+        }
     };
 
     return (
@@ -151,7 +182,7 @@ export function CockpitClient({ user }: CockpitClientProps) {
                                     <Button
                                         variant="ghost"
                                         size="icon"
-                                        onClick={sendBulkReminder}
+                                        onClick={openBulkReminderDialog}
                                         className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 hover:bg-blue-100 hover:text-blue-700 transition-colors"
                                         title="Email users with incomplete profiles"
                                     >
@@ -256,7 +287,7 @@ export function CockpitClient({ user }: CockpitClientProps) {
                                                         <Button
                                                             variant="ghost"
                                                             size="icon"
-                                                            onClick={() => sendReminder(person.email)}
+                                                            onClick={() => openReminderDialog(person.email, person.name)}
                                                             className="w-12 h-12 rounded-xl bg-white border border-gray-100 text-[#64748B] hover:text-blue-600 hover:bg-blue-50 hover:border-blue-100 hover:shadow-md transition-all duration-300"
                                                         >
                                                             <Mail className="w-5 h-5" />
@@ -278,6 +309,16 @@ export function CockpitClient({ user }: CockpitClientProps) {
                     </div>
                 )}
             </div>
+
+            {/* Send Reminder Dialog */}
+            <SendReminderDialog
+                open={dialogOpen}
+                onOpenChange={setDialogOpen}
+                emails={selectedEmails}
+                userNames={selectedNames}
+                onConfirm={sendReminderEmails}
+                isBulk={isBulkReminder}
+            />
         </div>
     );
 }
