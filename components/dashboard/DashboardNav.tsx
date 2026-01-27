@@ -175,13 +175,13 @@ export function DashboardNav({ user, isImpersonating, isAdminImpersonating }: Da
                                                 <Link
                                                     key={item.id}
                                                     href={item.id}
-                                                    className={`relative flex items-center gap-2 py-2.5 px-5 my-2 rounded-xl font-bold text-sm whitespace-nowrap transition-all ${isActive
-                                                        ? "bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-lg shadow-blue-500/50 scale-105"
-                                                        : "bg-gradient-to-r from-blue-500 to-purple-500 text-white hover:shadow-lg hover:shadow-blue-500/40 hover:scale-105"
+                                                    className={`relative inline-flex items-center gap-2 py-2.5 px-5 my-2 rounded-xl font-bold text-sm whitespace-nowrap transition-all ${isActive
+                                                        ? "bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-md shadow-blue-500/30 scale-105"
+                                                        : "bg-gradient-to-r from-blue-500 to-purple-500 text-white hover:shadow-md hover:shadow-blue-500/30 hover:scale-105"
                                                         }`}
                                                 >
-                                                    {/* Shine effect */}
-                                                    <div className="absolute inset-0 rounded-xl bg-gradient-to-r from-transparent via-white/20 to-transparent animate-shimmer"></div>
+                                                    {/* Shine effect - pointer-events-none to prevent click interference */}
+                                                    <div className="absolute inset-0 rounded-xl bg-gradient-to-r from-transparent via-white/20 to-transparent animate-shimmer pointer-events-none"></div>
                                                     <Icon className="w-5 h-5 relative z-10" />
                                                     <span className="relative z-10">{item.label}</span>
                                                 </Link>
