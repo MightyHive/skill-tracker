@@ -1,6 +1,8 @@
 # Skills & Certification Tracking Platform
 
-A comprehensive enterprise-grade platform for tracking team skills, certifications, and professional development built with **Next.js 14**, **TypeScript**, **Tailwind CSS**, and **Supabase**.
+**Version 1.0** 🎉
+
+A comprehensive enterprise-grade platform for tracking team skills, certifications, and professional development built with **Next.js 15**, **TypeScript**, **Tailwind CSS**, and **Supabase**.
 
 ---
 
@@ -53,6 +55,7 @@ A comprehensive enterprise-grade platform for tracking team skills, certificatio
 - ✅ JWT-based session management
 - ✅ Role-based access control (Team Member, Manager, Admin)
 - ✅ Protected routes with middleware
+- ✅ Admin impersonation with audit trail
 
 ### Core Functionality
 - ✅ **Home Dashboard** - Real-time KPIs and skill completion tracking
@@ -60,8 +63,15 @@ A comprehensive enterprise-grade platform for tracking team skills, certificatio
 - ✅ **Certifications** - Lifecycle management with file uploads
 - ✅ **Analytics Dashboard** - Team skills overview (Manager/Admin)
 - ✅ **Profile Management** - Complete professional profiles
-- ✅ **Find People** - Search by skills and expertise
+- ✅ **Find People** - Search by skills and expertise with Slack integration
 - ✅ **Admin Panel** - System configuration and bulk imports
+
+### Advanced Features
+- ✅ **BigQuery Integration** - Automatic profile enrichment from employee data
+- ✅ **Auto Manager Roles** - Automatic role assignment based on org hierarchy
+- ✅ **Manager View** - Team member visibility and management
+- ✅ **Regional Analytics** - NAMER, EMEA, LATAM, APAC statistics
+- ✅ **Organizational Hierarchy** - Manager-report relationships
 
 ### User Experience
 - ✅ Responsive design (mobile-first)
@@ -75,18 +85,19 @@ A comprehensive enterprise-grade platform for tracking team skills, certificatio
 ## 🏗️ Tech Stack
 
 ### Frontend
-- **Framework**: Next.js 14 (App Router)
+- **Framework**: Next.js 15 (App Router)
 - **Language**: TypeScript
-- **Styling**: Tailwind CSS v4
+- **Styling**: Tailwind CSS v3.4
 - **UI Components**: Radix UI
 - **Icons**: Lucide React
 - **Notifications**: Sonner
 
 ### Backend
 - **Database**: Supabase (PostgreSQL)
-- **Authentication**: NextAuth.js with Google OAuth
+- **Authentication**: Supabase Auth with Google OAuth
 - **Storage**: Supabase Storage (for certification files)
 - **API**: Next.js API Routes
+- **Data Integration**: BigQuery (via Foreign Data Wrapper)
 
 ### Development
 - **Package Manager**: npm
@@ -178,7 +189,7 @@ See [SETUP.md](./SETUP.md) for complete database setup.
 
 ## 🚧 Development Status
 
-**Current Progress: 100% (Migrated)**
+**Version 1.0 - Production Ready** ✅
 
 ### ✅ Completed
 - Project setup and configuration
@@ -189,10 +200,15 @@ See [SETUP.md](./SETUP.md) for complete database setup.
 - Certifications with file upload
 - Profile management
 - Analytics dashboard
-- Find People search
+- Find People search with Slack integration
 - Admin panel with CSV import
+- BigQuery integration for profile enrichment
+- Automatic manager role assignment
+- Admin impersonation
+- Comprehensive security (RLS, audit logging)
 - API routes for all features
 - UI component library
+- Production-ready deployment
 
 ---
 
@@ -217,7 +233,13 @@ npm run lint
 ## 📚 Documentation
 
 - **[SETUP.md](./SETUP.md)** - Detailed setup instructions
-- **[ATTRIBUTIONS.md](./ATTRIBUTIONS.md)** - Third-party attributions
+- **[CHANGELOG.md](./CHANGELOG.md)** - Version history and release notes
+- **[AUTO_ENRICH_ON_LOGIN.md](./AUTO_ENRICH_ON_LOGIN.md)** - Profile enrichment feature
+- **[AUTO_MANAGER_ROLE_ASSIGNMENT.md](./AUTO_MANAGER_ROLE_ASSIGNMENT.md)** - Manager role automation
+- **[BIGQUERY_ENRICHMENT_SETUP.md](./BIGQUERY_ENRICHMENT_SETUP.md)** - BigQuery integration guide
+- **[BIGQUERY_QUICK_REFERENCE.md](./BIGQUERY_QUICK_REFERENCE.md)** - BigQuery reference
+- **[SECURITY_REVIEW_REPORT.md](./SECURITY_REVIEW_REPORT.md)** - Security documentation
+- **[/archive/](./archive/)** - Archived development and diagnostic files
 
 ---
 
