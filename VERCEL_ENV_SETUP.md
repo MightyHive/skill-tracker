@@ -48,7 +48,7 @@ When using **Vercel** for development/deployment, `.env.local` files are **NOT a
 
    **Variable 3:**
    - **Name:** `NEXT_PUBLIC_SITE_URL`
-   - **Value:** `https://your-app.vercel.app` (or your custom domain)
+   - **Value:** `https://skill-tracker-eosin.vercel.app`
    - **Environments:** ✅ Production, ✅ Preview, ✅ Development
 
 4. **Save and Redeploy:**
