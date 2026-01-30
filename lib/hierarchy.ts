@@ -53,39 +53,18 @@ export async function isInDownline(managerId: string, userId: string): Promise<b
  */
 export async function getManagerChain(userId: string): Promise<ManagerProfile[]> {
     const supabase = await createClient();
-    const chain: ManagerProfile[] = [];
-    let currentUserId = userId;
-    let iterations = 0;
-    const maxIterations = 20; // Prevent infinite loops
 
-    while (iterations < maxIterations) {
-        const { data: user, error } = await supabase
-            .from('user_profiles')
-            .select('id, email, name, title, manager_id')
-            .eq('id', currentUserId)
-            .single();
+    // Use the RPC function for single-trip recursive lookup
+    const { data, error } = await supabase.rpc('get_manager_chain', {
+        target_user_id: userId
+    });
 
-        if (error || !user || !user.manager_id) {
-            break;
-        }
-
-        // Fetch the manager
-        const { data: manager, error: managerError } = await supabase
-            .from('user_profiles')
-            .select('id, email, name, title, role, manager_id')
-            .eq('id', user.manager_id)
-            .single();
-
-        if (managerError || !manager) {
-            break;
-        }
-
-        chain.push(manager as ManagerProfile);
-        currentUserId = manager.id;
-        iterations++;
+    if (error) {
+        console.error("Error fetching manager chain:", error);
+        return [];
     }
 
-    return chain;
+    return (data as ManagerProfile[]) || [];
 }
 
 /**

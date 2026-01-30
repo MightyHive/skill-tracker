@@ -234,3 +234,37 @@ export interface RegionalStats {
     count: number;
     percentage: number;
 }
+
+export interface SkillCriterion {
+    id: string;
+    skillId: string;
+    proficiencies: string[];
+    learning: boolean;
+    certified: boolean;
+}
+
+export interface Skill {
+    id: string;
+    name: string;
+    category: string;
+    description: string | null;
+}
+
+export interface Person {
+    id: string;
+    name: string;
+    email: string;
+    title: string | null;
+    team: string | null;
+    department: string | null;
+    region: string | null;
+    slack_id: string | null;
+    user_skills?: Array<{
+        proficiency: number;
+        skill_id: string;
+        has_cert: boolean;
+        skill_catalog: {
+            name: string;
+        };
+    }>;
+}

@@ -30,6 +30,15 @@ import {
     CommandList,
 } from "@/components/ui/command";
 import { SlackButton } from "@/components/ui/SlackButton";
+import { PersonCard } from "./PersonCard";
+import { StatCard } from "./StatCard";
+import {
+    Person as TypePerson,
+    Skill as TypeSkill,
+    SkillCriterion as TypeSkillCriterion
+} from "@/types";
+
+
 
 interface FindPeopleClientProps {
     user: {
@@ -38,39 +47,6 @@ interface FindPeopleClientProps {
     };
 }
 
-interface SkillCriterion {
-    id: string;
-    skillId: string;
-    proficiencies: string[]; // ["beginner", "intermediate", ...]
-    learning: boolean;
-    certified: boolean;
-}
-
-interface Skill {
-    id: string;
-    name: string;
-    category: string;
-    description: string | null;
-}
-
-interface Person {
-    id: string;
-    name: string;
-    email: string;
-    title: string | null;
-    team: string | null;
-    department: string | null;
-    region: string | null;
-    slack_id: string | null;
-    user_skills?: Array<{
-        proficiency: number;
-        skill_id: string;
-        has_cert: boolean;
-        skill_catalog: {
-            name: string;
-        };
-    }>;
-}
 
 const PROFICIENCY_MAP: Record<string, string> = {
     "beginner": "Beginner",
@@ -100,11 +76,12 @@ function idxToBg(code: number) {
 }
 
 interface SkillCriterionItemProps {
-    criterion: SkillCriterion;
+    criterion: TypeSkillCriterion;
     idx: number;
-    catalog: Skill[];
+    catalog: TypeSkill[];
     loadingCatalog: boolean;
-    onUpdate: (updates: Partial<SkillCriterion>) => void;
+    onUpdate: (updates: Partial<TypeSkillCriterion>) => void;
+
     onRemove: () => void;
     isOpen: boolean;
     setOpen: (open: boolean) => void;
@@ -251,13 +228,14 @@ function SkillCriterionItem({
 }
 
 export function FindPeopleClient({ user }: FindPeopleClientProps) {
-    const [people, setPeople] = useState<Person[]>([]);
-    const [catalog, setCatalog] = useState<Skill[]>([]);
+    const [people, setPeople] = useState<TypePerson[]>([]);
+    const [catalog, setCatalog] = useState<TypeSkill[]>([]);
     const [loading, setLoading] = useState(true);
     const [loadingCatalog, setLoadingCatalog] = useState(true);
     const [searching, setSearching] = useState(false);
 
-    const [criteria, setCriteria] = useState<SkillCriterion[]>([]);
+    const [criteria, setCriteria] = useState<TypeSkillCriterion[]>([]);
+
     const [openPopoverId, setOpenPopoverId] = useState<string | null>(null);
     const [selectedRegions, setSelectedRegions] = useState<string[]>([]);
 
@@ -291,9 +269,10 @@ export function FindPeopleClient({ user }: FindPeopleClientProps) {
                 params.append("skillId", firstValid.skillId);
                 // For simplicity, we use the lowest selected proficiency as a minimum filter
                 if (firstValid.proficiencies.length > 0) {
-                    const minProf = Math.min(...firstValid.proficiencies.map(p => PROFICIENCY_VALUES[p]));
+                    const minProf = Math.min(...firstValid.proficiencies.map((p: string) => PROFICIENCY_VALUES[p]));
                     params.append("proficiency", minProf.toString());
                 }
+
             }
             // Always fetch - if no skill is selected, API will return all users
             const data = await apiCall(`/api/people/search?${params.toString()}`);
@@ -321,7 +300,8 @@ export function FindPeopleClient({ user }: FindPeopleClientProps) {
         }
     };
 
-    const updateCriterion = (id: string, updates: Partial<SkillCriterion>) => {
+    const updateCriterion = (id: string, updates: Partial<TypeSkillCriterion>) => {
+
         setCriteria(criteria.map(c => c.id === id ? { ...c, ...updates } : c));
     };
 
@@ -383,28 +363,18 @@ export function FindPeopleClient({ user }: FindPeopleClientProps) {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
                 {/* Left: Talents Found & Certified - Match Skill Criteria Width */}
                 <div className="lg:col-span-4 grid grid-cols-2 gap-4">
-                    {[
-                        { label: "Talents Found", value: stats.total, icon: <Users className="w-5 h-5 text-blue-500" /> },
-                        { label: "Certified", value: stats.certified, icon: <Award className="w-5 h-5 text-orange-400" /> },
-                    ].map((stat, idx) => (
-                        <Card
-                            key={idx}
-                            className="border-none shadow-sm rounded-2xl overflow-hidden bg-white hover:bg-slate-50 cursor-default"
-                        >
-                            <CardContent className="p-4 py-6">
-                                <div className="flex items-center gap-4">
-                                    <div className="p-2.5 rounded-xl shrink-0 bg-slate-50">
-                                        {stat.icon}
-                                    </div>
-                                    <div className="min-w-0">
-                                        <h3 className="text-xl font-black text-[#0F172A] leading-tight">{stat.value}</h3>
-                                        <p className="text-[10px] font-bold text-[#94A3B8] uppercase tracking-wider truncate">{stat.label}</p>
-                                    </div>
-                                </div>
-                            </CardContent>
-                        </Card>
-                    ))}
+                    <StatCard
+                        label="Talents Found"
+                        value={stats.total}
+                        icon={<Users className="w-5 h-5 text-blue-500" />}
+                    />
+                    <StatCard
+                        label="Certified"
+                        value={stats.certified}
+                        icon={<Award className="w-5 h-5 text-orange-400" />}
+                    />
                 </div>
+
 
                 {/* Right: Regional Scorecards - Match Talent Directory Width */}
                 <div className="lg:col-span-8 grid grid-cols-2 md:grid-cols-4 gap-4">
