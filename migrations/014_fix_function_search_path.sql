@@ -14,7 +14,8 @@
 -- ============================================================================
 -- 1. handle_manager_id_change
 -- ============================================================================
-CREATE OR REPLACE FUNCTION public.handle_manager_id_change()
+DROP FUNCTION IF EXISTS public.handle_manager_id_change() CASCADE;
+CREATE FUNCTION public.handle_manager_id_change()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -30,7 +31,8 @@ $$;
 -- ============================================================================
 -- 2. update_updated_at_column
 -- ============================================================================
-CREATE OR REPLACE FUNCTION public.update_updated_at_column()
+DROP FUNCTION IF EXISTS public.update_updated_at_column() CASCADE;
+CREATE FUNCTION public.update_updated_at_column()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 SET search_path = public, pg_temp
@@ -44,7 +46,9 @@ $$;
 -- ============================================================================
 -- 3. is_admin
 -- ============================================================================
-CREATE OR REPLACE FUNCTION public.is_admin()
+DROP FUNCTION IF EXISTS public.is_admin() CASCADE;
+DROP FUNCTION IF EXISTS public.is_admin(UUID) CASCADE;
+CREATE FUNCTION public.is_admin()
 RETURNS BOOLEAN
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -62,7 +66,9 @@ $$;
 -- ============================================================================
 -- 4. is_manager
 -- ============================================================================
-CREATE OR REPLACE FUNCTION public.is_manager()
+DROP FUNCTION IF EXISTS public.is_manager() CASCADE;
+DROP FUNCTION IF EXISTS public.is_manager(UUID) CASCADE;
+CREATE FUNCTION public.is_manager()
 RETURNS BOOLEAN
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -80,7 +86,8 @@ $$;
 -- ============================================================================
 -- 5. update_manager_roles_on_hierarchy_change
 -- ============================================================================
-CREATE OR REPLACE FUNCTION public.update_manager_roles_on_hierarchy_change()
+DROP FUNCTION IF EXISTS public.update_manager_roles_on_hierarchy_change() CASCADE;
+CREATE FUNCTION public.update_manager_roles_on_hierarchy_change()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -140,7 +147,8 @@ $$;
 -- ============================================================================
 -- 8. fix_broken_manager_relationships
 -- ============================================================================
-CREATE OR REPLACE FUNCTION public.fix_broken_manager_relationships()
+DROP FUNCTION IF EXISTS public.fix_broken_manager_relationships();
+CREATE FUNCTION public.fix_broken_manager_relationships()
 RETURNS TABLE(fixed_count INTEGER)
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -168,7 +176,8 @@ $$;
 -- ============================================================================
 -- 9. handle_new_user
 -- ============================================================================
-CREATE OR REPLACE FUNCTION public.handle_new_user()
+DROP FUNCTION IF EXISTS public.handle_new_user() CASCADE;
+CREATE FUNCTION public.handle_new_user()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -192,7 +201,8 @@ $$;
 -- ============================================================================
 -- 10. update_manager_roles
 -- ============================================================================
-CREATE OR REPLACE FUNCTION public.update_manager_roles()
+DROP FUNCTION IF EXISTS public.update_manager_roles() CASCADE;
+CREATE FUNCTION public.update_manager_roles()
 RETURNS VOID
 LANGUAGE plpgsql
 SECURITY DEFINER
