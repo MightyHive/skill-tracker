@@ -24,7 +24,6 @@ import {
     SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { Progress } from "@/components/ui/progress";
 import { toast } from "sonner";
 
 interface Profile {
@@ -37,6 +36,7 @@ interface Profile {
     team: string | null;
     department: string | null;
     manager_id: string | null;
+    manager_name: string | null;
     profile_completeness: number;
     created_at: string;
     // Computed fields
@@ -372,7 +372,7 @@ export function UsersClient({ currentUser }: UsersClientProps) {
                                 <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">User</th>
                                 <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider text-center">Manager Status</th>
                                 <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider text-center">Admin Access</th>
-                                <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Profile</th>
+                                <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Reports To</th>
                                 <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider text-center">Actions</th>
                             </tr>
                         </thead>
@@ -445,9 +445,17 @@ export function UsersClient({ currentUser }: UsersClientProps) {
                                             </div>
                                         </td>
                                         <td className="px-6 py-5">
-                                            <div className="flex items-center gap-3 w-32">
-                                                <Progress value={user.profile_completeness} className="h-2 w-full bg-gray-100" />
-                                                <span className="text-xs font-bold text-gray-500 whitespace-nowrap">{user.profile_completeness}%</span>
+                                            <div className="flex items-center">
+                                                {user.manager_name ? (
+                                                    <div className="flex items-center gap-2">
+                                                        <div className="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center">
+                                                            <Shield className="w-4 h-4 text-indigo-600" />
+                                                        </div>
+                                                        <span className="text-sm font-medium text-gray-900">{user.manager_name}</span>
+                                                    </div>
+                                                ) : (
+                                                    <span className="text-sm text-gray-400 italic">No manager assigned</span>
+                                                )}
                                             </div>
                                         </td>
                                         <td className="px-6 py-5">
