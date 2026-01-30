@@ -95,7 +95,8 @@ $$;
 -- ============================================================================
 -- 6. email_to_uuid
 -- ============================================================================
-CREATE OR REPLACE FUNCTION public.email_to_uuid(email_input TEXT)
+DROP FUNCTION IF EXISTS public.email_to_uuid(TEXT);
+CREATE FUNCTION public.email_to_uuid(email_input TEXT)
 RETURNS UUID
 LANGUAGE plpgsql
 SET search_path = public, pg_temp
