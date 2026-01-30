@@ -15,7 +15,7 @@ export const GET = withApiSecurity(
         const supabase = await createClient();
 
         // Only allow users to fetch their own skills unless they are managers or admins
-        if (session?.user.id !== id && !["manager", "admin"].includes(session?.user.role || '')) {
+        if (session?.user.id !== id && !session?.user.is_manager && session?.user.role !== "admin") {
             return NextResponse.json({ error: "Forbidden" }, { status: 403 });
         }
 

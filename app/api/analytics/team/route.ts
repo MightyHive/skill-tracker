@@ -44,21 +44,25 @@ export const GET = withApiSecurity(
 
         const supabase = await createClient();
         const isAdmin = session?.user.role === "admin";
-        const isManager = session?.user.role === "manager";
+
+        // Use the is_manager flag as source of truth for manager status
+        // (This flag is set in getUserSession and is true for both managers and admins)
+        const isManager = session?.user.is_manager === true;
 
         // Determine which users to show
         let allowedUserIds: string[] | null = null;
 
-        // Check if user has reports to determine if they are actually a manager
+        // Fetch reports if the user is a manager or admin
         const reports = await getManagerDownline(session!.user.id);
 
         // Security Logic:
-        // If strictly manager, always limit to reports.
-        // If admin:
-        //   - If viewAsManager (Nav toggle) is true -> limit to team.
-        //   - If allPeople (Page toggle) is false -> limit to team.
-        //   - Else -> show all (allowedUserIds remains null).
-        const shouldLimitToTeam = isManager || (isAdmin && (viewAsManager || !allPeople));
+        // 1. If user is a MANAGER (but not admin): 
+        //    - Limit to team if !allPeople
+        //    - Show all if allPeople (allowed since Find People is public anyway)
+        // 2. If user is ADMIN:
+        //    - Limit to team if viewAsManager (Nav toggle) OR !allPeople (Page toggle)
+        //    - Else show all
+        const shouldLimitToTeam = (isManager && !allPeople) || (isAdmin && (viewAsManager || !allPeople));
 
         if (shouldLimitToTeam) {
             allowedUserIds = reports;

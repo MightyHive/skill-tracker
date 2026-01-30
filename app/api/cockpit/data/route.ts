@@ -16,15 +16,22 @@ export const GET = withApiSecurity(
 
         const supabase = await createClient();
         const isAdmin = session?.user.role === "admin";
-        const isManager = session?.user.role === "manager";
+
+        // Use the is_manager flag as source of truth for manager status
+        // (This flag is set in getUserSession and is true for both managers and admins)
+        const isManager = session?.user.is_manager === true;
 
         // Determine which users to show
         let allowedUserIds: string[] | null = null;
 
-        // Check if user has reports
+        // Fetch reports if the user is a manager or admin viewing as manager
+        // We call this to support both actual managers and admins in manager view
         const reports = await getManagerDownline(session!.user.id);
 
-        if (isManager || (isAdmin && viewAsManager)) {
+        // Security Logic:
+        // 1. If user is a MANAGER (but not admin), they only see their downline.
+        // 2. If user is ADMIN, they see ALL unless they explicitly chose 'viewAsManager'.
+        if ((isManager && !isAdmin) || (isAdmin && viewAsManager)) {
             allowedUserIds = reports;
         }
 

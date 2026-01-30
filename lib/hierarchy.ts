@@ -29,14 +29,17 @@ export async function getManagerDownline(userId: string): Promise<string[]> {
     });
 
     if (error) {
-        return [];
+        console.error(`Error in get_all_reports for ${userId}:`, error);
+        // Fallback: at least return the manager themselves
+        return [userId];
     }
 
     // Extract user IDs from the result
     const userIds = (data as ReportRow[] | null)?.map(row => row.user_id) || [];
 
     // Include the manager themselves in the list
-    return [userId, ...userIds];
+    // Use a Set to ensure uniqueness if the manager was somehow included in the results
+    return Array.from(new Set([userId, ...userIds]));
 }
 
 /**
