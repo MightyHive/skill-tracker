@@ -23,22 +23,47 @@ interface ManagerProfile {
 export async function getManagerDownline(userId: string): Promise<string[]> {
     const supabase = await createClient();
 
-    // Use the recursive CTE function to get all reports
+    // 1. Standard approach: Use the recursive RPC function (ID-based)
     const { data, error } = await supabase.rpc('get_all_reports', {
         manager_user_id: userId
     });
 
-    if (error) {
+    let userIds: string[] = [];
+    if (!error && data) {
+        userIds = (data as ReportRow[]).map(row => row.user_id);
+    }
+
+    // 2. Fallback: If no reports were found via ID (count <= 0), 
+    // try to find reports by matching the manager's Name.
+    // This is a persistent fix for the "Seed ID vs Auth ID" mismatch.
+    if (userIds.length === 0) {
+        // First get this manager's name
+        const { data: profile } = await supabase
+            .from('user_profiles')
+            .select('name')
+            .eq('id', userId)
+            .single();
+
+        if (profile?.name) {
+            // Find anyone whose manager_name matches
+            const { data: nameReports } = await supabase
+                .from('user_profiles')
+                .select('id')
+                .eq('manager_name', profile.name);
+
+            if (nameReports && nameReports.length > 0) {
+                userIds = nameReports.map(r => r.id);
+                console.log(`[Hierarchy Fallback] Found ${userIds.length} reports for ${profile.name} via name-match.`);
+            }
+        }
+    }
+
+    if (error && userIds.length === 0) {
         console.error(`Error in get_all_reports for ${userId}:`, error);
-        // Fallback: at least return the manager themselves
         return [userId];
     }
 
-    // Extract user IDs from the result
-    const userIds = (data as ReportRow[] | null)?.map(row => row.user_id) || [];
-
-    // Include the manager themselves in the list
-    // Use a Set to ensure uniqueness if the manager was somehow included in the results
+    // Include the manager themselves and ensure uniqueness
     return Array.from(new Set([userId, ...userIds]));
 }
 
