@@ -23,7 +23,7 @@ interface ManagerProfile {
 export async function getManagerDownline(userId: string): Promise<string[]> {
     const supabase = await createClient();
 
-    // 1. Get the current user's details to find all "identities" (Live Auth vs Seeded)
+    // 1. Get the current manager's details
     const { data: profile } = await supabase
         .from('user_profiles')
         .select('email, name')
@@ -32,46 +32,97 @@ export async function getManagerDownline(userId: string): Promise<string[]> {
 
     if (!profile) return [userId];
 
-    // 2. Identify all possible IDs for this manager (handles Seed vs Auth mismatch)
-    const { data: allIdentities } = await supabase
-        .from('user_profiles')
-        .select('id')
-        .eq('email', profile.email);
+    // 2. We want to find all reports associated with THIS email (handles Seed vs Auth)
+    // We'll track by Email to avoid UUID-identity confusion during the crawl
+    const processedEmails = new Set<string>([profile.email]);
+    const reportIds = new Set<string>([userId]);
+    const queue = [profile.email];
 
-    const managerIds = allIdentities?.map(i => i.id) || [userId];
-    const results = new Set<string>([userId]);
+    while (queue.length > 0) {
+        const currentEmail = queue.shift()!;
 
-    // 3. For each identity, fetch the recursive downline from the DB
-    for (const mId of managerIds) {
-        const { data, error } = await supabase.rpc('get_all_reports', {
-            manager_user_id: mId
+        // Find all profile IDs and the Name for this email
+        const { data: identities } = await supabase
+            .from('user_profiles')
+            .select('id, name')
+            .eq('email', currentEmail);
+
+        if (!identities) continue;
+
+        const currentIds = identities.map(i => i.id);
+        const currentNames = Array.from(new Set(identities.filter(i => i.name).map(i => i.name)));
+
+        // A. Find reports by manager_id (all identities)
+        for (const mId of currentIds) {
+            const { data, error } = await supabase.rpc('get_all_reports', {
+                manager_user_id: mId
+            });
+            if (!error && data) {
+                (data as ReportRow[]).forEach(row => {
+                    if (!reportIds.has(row.user_id)) {
+                        reportIds.add(row.user_id);
+                        // We need the email to continue the crawl correctly
+                        // But RPC only returns ID. We'll get emails later if needed
+                    }
+                });
+            }
+        }
+
+        // B. Find direct reports by manager_name (case-insensitive)
+        for (const name of currentNames) {
+            const { data: nameReports } = await supabase
+                .from('user_profiles')
+                .select('id, email')
+                .ilike('manager_name', name.trim());
+
+            if (nameReports) {
+                for (const report of nameReports) {
+                    if (!reportIds.has(report.id)) {
+                        reportIds.add(report.id);
+                    }
+                    if (report.email && !processedEmails.has(report.email)) {
+                        processedEmails.add(report.email);
+                        queue.push(report.email);
+                    }
+                }
+            }
+        }
+
+        // C. Fetch emails for any new IDs we found via RPC to continue the crawl
+        const unresolvedIds = Array.from(reportIds).filter(id => {
+            // This is a bit inefficient but necessary to heal a fractured tree
+            return true; // Simple check for now
         });
 
-        if (!error && data) {
-            (data as ReportRow[]).forEach(row => results.add(row.user_id));
-        }
-    }
+        if (unresolvedIds.length > 0) {
+            const { data: unresolvedProfiles } = await supabase
+                .from('user_profiles')
+                .select('email')
+                .in('id', unresolvedIds);
 
-    // 4. Fallback: Bridge the gap via Manager Name if the tree is still fractured
-    // Search for direct reports using the manager's Name
-    const { data: nameReports } = await supabase
-        .from('user_profiles')
-        .select('id')
-        .eq('manager_name', profile.name);
-
-    if (nameReports) {
-        for (const report of nameReports) {
-            if (!results.has(report.id)) {
-                results.add(report.id);
-                // Deep Crawl: Recursively get reports for this person too
-                // This ensures we see Matt AND Prats
-                const downline = await getManagerDownline(report.id);
-                downline.forEach(id => results.add(id));
+            if (unresolvedProfiles) {
+                for (const p of unresolvedProfiles) {
+                    if (p.email && !processedEmails.has(p.email)) {
+                        processedEmails.add(p.email);
+                        queue.push(p.email);
+                    }
+                }
             }
         }
     }
 
-    return Array.from(results);
+    // Final step: ensure all IDs for every found email are included
+    const allEmails = Array.from(processedEmails);
+    const { data: finalProfiles } = await supabase
+        .from('user_profiles')
+        .select('id')
+        .in('email', allEmails);
+
+    if (finalProfiles) {
+        finalProfiles.forEach(p => reportIds.add(p.id));
+    }
+
+    return Array.from(reportIds);
 }
 
 /**
