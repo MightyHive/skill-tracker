@@ -82,7 +82,7 @@ export async function getManagerDownline(userId: string): Promise<string[]> {
         const searchNames = new Set([...currentNames, emailPrefix]);
 
         for (const name of searchNames) {
-            const parts = name.split(/\s+/).filter(p => p.length > 1);
+            const parts = name.split(/\s+/).filter((p: string) => p.length > 1);
             if (parts.length === 0) continue;
 
             // Search for direct reports pointing to this name
