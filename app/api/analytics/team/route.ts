@@ -56,13 +56,9 @@ export const GET = withApiSecurity(
         const reports = await getManagerDownline(session!.user.id);
 
         // Security Logic:
-        // 1. If user is a MANAGER (but not admin): 
-        //    - Limit to team if !allPeople
-        //    - Show all if allPeople (allowed since Find People is public anyway)
-        // 2. If user is ADMIN:
-        //    - Limit to team if viewAsManager (Nav toggle) OR !allPeople (Page toggle)
-        //    - Else show all
-        const shouldLimitToTeam = (isManager && !allPeople) || (isAdmin && (viewAsManager || !allPeople));
+        // 1. If 'allPeople' is ON (true), we show everyone (allowedUserIds remains null).
+        // 2. If 'allPeople' is OFF (false), we limit to team IF the user is a manager OR an admin in 'viewAsManager' mode.
+        const shouldLimitToTeam = !allPeople && (isManager || (isAdmin && viewAsManager));
 
         if (shouldLimitToTeam) {
             allowedUserIds = reports;
