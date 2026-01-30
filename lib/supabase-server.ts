@@ -67,12 +67,8 @@ export async function getUserSession() {
                     .single();
 
                 if (targetProfile) {
-                    // Check if target has reports
-                    const { data: reports } = await supabase
-                        .from("user_profiles")
-                        .select("id")
-                        .eq("manager_id", targetProfile.id)
-                        .limit(1);
+                    // Use database role as source of truth (consistent with main session logic)
+                    const isManagerRole = targetProfile.role === 'manager' || targetProfile.role === 'admin';
 
                     return {
                         user: {
@@ -81,7 +77,7 @@ export async function getUserSession() {
                             name: targetProfile.name,
                             image: targetProfile.image,
                             role: targetProfile.role as UserRole,
-                            is_manager: Boolean(reports?.length && reports.length > 0)
+                            is_manager: isManagerRole
                         } as User,
                         isImpersonating: true,
                         actualAdminId: user.id,
@@ -133,12 +129,24 @@ export async function getUserSession() {
                 });
             });
 
-        // Check if user has reports
+        // Check if user has reports (for validation)
         const { data: reports } = await supabase
             .from("user_profiles")
             .select("id")
             .eq("manager_id", user.id)
             .limit(1);
+
+        const hasReports = Boolean(reports?.length && reports.length > 0);
+        const isManagerRole = profile.role === 'manager' || profile.role === 'admin';
+
+        // Log mismatch for debugging (helps catch issues like Brianna's)
+        if (hasReports !== isManagerRole && profile.role !== 'admin') {
+            console.warn(
+                `[Manager Detection] Role mismatch for ${profile.email}: ` +
+                `hasReports=${hasReports}, role=${profile.role}. ` +
+                `This may indicate the manager role update didn't run.`
+            );
+        }
 
         return {
             user: {
@@ -147,7 +155,9 @@ export async function getUserSession() {
                 name: profile.name,
                 image: profile.image,
                 role: profile.role as UserRole,
-                is_manager: Boolean(reports?.length && reports.length > 0)
+                // Use database role as source of truth
+                // This ensures consistency with the role assignment system
+                is_manager: isManagerRole
             } as User,
             isImpersonating: false
         };
