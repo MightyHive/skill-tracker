@@ -14,8 +14,7 @@
 -- ============================================================================
 -- 1. handle_manager_id_change
 -- ============================================================================
-DROP FUNCTION IF EXISTS public.handle_manager_id_change() CASCADE;
-CREATE FUNCTION public.handle_manager_id_change()
+CREATE OR REPLACE FUNCTION public.handle_manager_id_change()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -31,8 +30,7 @@ $$;
 -- ============================================================================
 -- 2. update_updated_at_column
 -- ============================================================================
-DROP FUNCTION IF EXISTS public.update_updated_at_column() CASCADE;
-CREATE FUNCTION public.update_updated_at_column()
+CREATE OR REPLACE FUNCTION public.update_updated_at_column()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 SET search_path = public, pg_temp
@@ -46,9 +44,8 @@ $$;
 -- ============================================================================
 -- 3. is_admin
 -- ============================================================================
-DROP FUNCTION IF EXISTS public.is_admin() CASCADE;
-DROP FUNCTION IF EXISTS public.is_admin(UUID) CASCADE;
-CREATE FUNCTION public.is_admin()
+-- We keep the user_id parameter to match original signature and prevent RLS breakages
+CREATE OR REPLACE FUNCTION public.is_admin(user_id UUID DEFAULT auth.uid())
 RETURNS BOOLEAN
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -57,7 +54,7 @@ AS $$
 BEGIN
     RETURN EXISTS (
         SELECT 1 FROM public.user_profiles
-        WHERE id = auth.uid()
+        WHERE id = user_id
         AND role = 'admin'
     );
 END;
@@ -66,9 +63,8 @@ $$;
 -- ============================================================================
 -- 4. is_manager
 -- ============================================================================
-DROP FUNCTION IF EXISTS public.is_manager() CASCADE;
-DROP FUNCTION IF EXISTS public.is_manager(UUID) CASCADE;
-CREATE FUNCTION public.is_manager()
+-- We keep the user_id parameter to match original signature and prevent RLS breakages
+CREATE OR REPLACE FUNCTION public.is_manager(user_id UUID DEFAULT auth.uid())
 RETURNS BOOLEAN
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -77,7 +73,7 @@ AS $$
 BEGIN
     RETURN EXISTS (
         SELECT 1 FROM public.user_profiles
-        WHERE id = auth.uid()
+        WHERE id = user_id
         AND role IN ('manager', 'admin')
     );
 END;
@@ -86,8 +82,7 @@ $$;
 -- ============================================================================
 -- 5. update_manager_roles_on_hierarchy_change
 -- ============================================================================
-DROP FUNCTION IF EXISTS public.update_manager_roles_on_hierarchy_change() CASCADE;
-CREATE FUNCTION public.update_manager_roles_on_hierarchy_change()
+CREATE OR REPLACE FUNCTION public.update_manager_roles_on_hierarchy_change()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -102,7 +97,8 @@ $$;
 -- ============================================================================
 -- 6. email_to_uuid
 -- ============================================================================
-DROP FUNCTION IF EXISTS public.email_to_uuid(TEXT);
+-- Safe to DROP as it's a utility function with no schema dependencies
+DROP FUNCTION IF EXISTS public.email_to_uuid(TEXT) CASCADE;
 CREATE FUNCTION public.email_to_uuid(email TEXT)
 RETURNS UUID
 LANGUAGE plpgsql
@@ -118,7 +114,8 @@ $$;
 -- ============================================================================
 -- 7. name_from_email
 -- ============================================================================
-DROP FUNCTION IF EXISTS public.name_from_email(TEXT);
+-- Safe to DROP as it's a utility function with no schema dependencies
+DROP FUNCTION IF EXISTS public.name_from_email(TEXT) CASCADE;
 CREATE FUNCTION public.name_from_email(email TEXT)
 RETURNS TEXT
 LANGUAGE plpgsql
@@ -147,7 +144,8 @@ $$;
 -- ============================================================================
 -- 8. fix_broken_manager_relationships
 -- ============================================================================
-DROP FUNCTION IF EXISTS public.fix_broken_manager_relationships();
+-- Safe to DROP as it's a utility function
+DROP FUNCTION IF EXISTS public.fix_broken_manager_relationships() CASCADE;
 CREATE FUNCTION public.fix_broken_manager_relationships()
 RETURNS TABLE(fixed_count INTEGER)
 LANGUAGE plpgsql
@@ -176,8 +174,7 @@ $$;
 -- ============================================================================
 -- 9. handle_new_user
 -- ============================================================================
-DROP FUNCTION IF EXISTS public.handle_new_user() CASCADE;
-CREATE FUNCTION public.handle_new_user()
+CREATE OR REPLACE FUNCTION public.handle_new_user()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -201,8 +198,7 @@ $$;
 -- ============================================================================
 -- 10. update_manager_roles
 -- ============================================================================
-DROP FUNCTION IF EXISTS public.update_manager_roles() CASCADE;
-CREATE FUNCTION public.update_manager_roles()
+CREATE OR REPLACE FUNCTION public.update_manager_roles()
 RETURNS VOID
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -214,30 +210,12 @@ END;
 $$;
 
 -- ============================================================================
--- 11. enrich_profile_on_login
--- ============================================================================
--- Note: This function is complex and may need to be recreated from the original
--- migration file. Adding search_path here as a template.
--- You may need to copy the full function body from your migration files.
-
--- ============================================================================
--- 12. auto_assign_manager_role
--- ============================================================================
--- Note: This function may need to be recreated from the original migration.
--- Adding search_path template.
-
--- ============================================================================
--- 13. update_all_manager_roles
--- ============================================================================
--- Note: This function is complex and should be recreated from migration 012
--- with SET search_path added.
-
--- ============================================================================
 -- 14. get_all_reports
 -- ============================================================================
-DROP FUNCTION IF EXISTS public.get_all_reports(UUID);
-CREATE FUNCTION public.get_all_reports(manager_user_id UUID)
-RETURNS TABLE(user_id UUID)
+-- We MUST match the returns type exactly to avoid breaking RLS policies
+-- Signature: RETURNS TABLE (user_id UUID, level INTEGER)
+CREATE OR REPLACE FUNCTION public.get_all_reports(manager_user_id UUID)
+RETURNS TABLE(user_id UUID, level INTEGER)
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public, pg_temp
@@ -245,23 +223,29 @@ AS $$
 BEGIN
     RETURN QUERY
     WITH RECURSIVE reports AS (
-        SELECT id FROM public.user_profiles WHERE manager_id = manager_user_id
-        UNION
-        SELECT up.id FROM public.user_profiles up
-        INNER JOIN reports r ON up.manager_id = r.id
+        -- Base case: direct reports
+        SELECT id as user_id, 1 as level
+        FROM public.user_profiles
+        WHERE manager_id = manager_user_id
+        
+        UNION ALL
+        
+        -- Recursive case: reports of reports
+        SELECT up.id, r.level + 1
+        FROM public.user_profiles up
+        INNER JOIN reports r ON up.manager_id = r.user_id
     )
-    SELECT id FROM reports;
+    SELECT id, level FROM reports;
 END;
 $$;
 
 -- ============================================================================
 -- 15. get_user_role
 -- ============================================================================
--- We use TEXT for user_id to maintain compatibility with existing RLS policies
--- that cast auth.uid() to TEXT.
-DROP FUNCTION IF EXISTS public.get_user_role(TEXT);
-DROP FUNCTION IF EXISTS public.get_user_role(UUID);
-CREATE FUNCTION public.get_user_role(user_id TEXT)
+-- We keep TEXT for user_id to maintain compatibility with existing RLS policies
+-- that cast auth.uid() to TEXT. 
+-- Using CREATE OR REPLACE to avoid dependency issues.
+CREATE OR REPLACE FUNCTION public.get_user_role(user_id TEXT)
 RETURNS TEXT
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -281,43 +265,10 @@ $$;
 -- ============================================================================
 -- 16. Grant Permissions
 -- ============================================================================
--- Ensure appropriate roles can execute these functions
 GRANT EXECUTE ON FUNCTION public.email_to_uuid(TEXT) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.name_from_email(TEXT) TO authenticated;
-GRANT EXECUTE ON FUNCTION public.is_admin() TO authenticated;
-GRANT EXECUTE ON FUNCTION public.is_manager() TO authenticated;
+GRANT EXECUTE ON FUNCTION public.is_admin(UUID) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.is_manager(UUID) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.get_all_reports(UUID) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.get_user_role(TEXT) TO authenticated;
-
--- ============================================================================
--- VERIFICATION
--- ============================================================================
--- Run this to verify all functions now have search_path set:
---
--- SELECT 
---     n.nspname as schema,
---     p.proname as function_name,
---     pg_get_function_identity_arguments(p.oid) as arguments,
---     CASE 
---         WHEN p.proconfig IS NOT NULL THEN 'Has search_path'
---         ELSE 'Missing search_path'
---     END as status
--- FROM pg_proc p
--- JOIN pg_namespace n ON p.pronamespace = n.oid
--- WHERE n.nspname = 'public'
--- AND p.proname IN (
---     'handle_manager_id_change',
---     'update_updated_at_column',
---     'is_admin',
---     'is_manager',
---     'update_manager_roles_on_hierarchy_change',
---     'email_to_uuid',
---     'name_from_email',
---     'fix_broken_manager_relationships',
---     'handle_new_user',
---     'update_manager_roles',
---     'get_all_reports',
---     'get_user_role'
--- )
--- ORDER BY p.proname;
--- ============================================================================
+GRANT EXECUTE ON FUNCTION public.fix_broken_manager_relationships() TO authenticated;
