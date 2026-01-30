@@ -34,9 +34,11 @@ export async function getManagerDownline(userId: string): Promise<string[]> {
 
     const reportIds = new Set<string>([userId]);
     const processedEmails = new Set<string>();
-    const queue = [initialProfile.email];
+    const queue = [initialProfile.email.toLowerCase().trim()];
 
-    // Iterative Deep Crawl
+    // ---------------------------------------------------------
+    // ITERATIVE DEEP CRAWL (Heals fractured organizational trees)
+    // ---------------------------------------------------------
     while (queue.length > 0) {
         const currentEmail = queue.shift()!;
         if (processedEmails.has(currentEmail)) continue;
@@ -45,8 +47,8 @@ export async function getManagerDownline(userId: string): Promise<string[]> {
         // A. Get all identities (Seed, Auth, etc.) and names for this email
         const { data: identities } = await supabase
             .from('user_profiles')
-            .select('id, name')
-            .eq('email', currentEmail);
+            .select('id, name, email')
+            .ilike('email', currentEmail);
 
         if (!identities || identities.length === 0) continue;
 
@@ -58,7 +60,10 @@ export async function getManagerDownline(userId: string): Promise<string[]> {
                 .filter(Boolean)
         ));
 
-        // B. Search via Recursive RPC for all matched IDs
+        // Ensure all identities for this person are in reportIds
+        currentIds.forEach(id => reportIds.add(id));
+
+        // B. PRIMARY LINK: Recursive RPC for all matched IDs
         for (const mId of currentIds) {
             const { data: rpcReports, error } = await supabase.rpc('get_all_reports', {
                 manager_user_id: mId
@@ -72,32 +77,44 @@ export async function getManagerDownline(userId: string): Promise<string[]> {
             }
         }
 
-        // C. Search via Name (Loose) for broken manager_id links
-        for (const name of currentNames) {
-            // First try Exact Name match
-            // Then try a looser match for people who might only have first/last name in BigQuery
-            const parts = name.split(/\s+/);
+        // C. FALLBACK LINK: Wide Name & Email-Prefix matching for "broken" links
+        const emailPrefix = currentEmail.split('@')[0].replace(/[._]/g, ' ');
+        const searchNames = new Set([...currentNames, emailPrefix]);
+
+        for (const name of searchNames) {
+            const parts = name.split(/\s+/).filter(p => p.length > 1);
+            if (parts.length === 0) continue;
+
+            // Search for direct reports pointing to this name
             const firstLast = parts.length > 1 ? `%${parts[0]}%${parts[parts.length - 1]}%` : `%${name}%`;
 
             const { data: nameReports } = await supabase
                 .from('user_profiles')
-                .select('id, email')
+                .select('id, email, manager_name')
                 .or(`manager_name.ilike."%${name}%",manager_name.ilike."${firstLast}"`);
 
             if (nameReports) {
                 for (const report of nameReports) {
-                    if (!reportIds.has(report.id)) {
-                        reportIds.add(report.id);
+                    let isMatch = true;
+                    if (report.manager_name && report.manager_name.length < 5) {
+                        isMatch = currentNames.some(cn =>
+                            cn.toLowerCase().includes(report.manager_name!.toLowerCase())
+                        );
                     }
-                    if (report.email && !processedEmails.has(report.email)) {
-                        queue.push(report.email);
+
+                    if (isMatch) {
+                        if (!reportIds.has(report.id)) {
+                            reportIds.add(report.id);
+                        }
+                        if (report.email && !processedEmails.has(report.email.toLowerCase().trim())) {
+                            queue.push(report.email.toLowerCase().trim());
+                        }
                     }
                 }
             }
         }
 
-        // D. Resolve Emails for ALL found IDs to ensure the crawl continues at next level
-        // This is crucial to find reports of reports found via RPC
+        // D. IDENTITY RESOLUTION: Resolve emails for all newly found IDs to keep crawl moving
         const unresolvedIds = Array.from(reportIds);
         if (unresolvedIds.length > 0) {
             const { data: foundProfiles } = await supabase
@@ -107,15 +124,16 @@ export async function getManagerDownline(userId: string): Promise<string[]> {
 
             if (foundProfiles) {
                 foundProfiles.forEach(p => {
-                    if (p.email && !processedEmails.has(p.email)) {
-                        queue.push(p.email);
+                    const em = p.email?.toLowerCase().trim();
+                    if (em && !processedEmails.has(em)) {
+                        queue.push(em);
                     }
                 });
             }
         }
     }
 
-    // E. Final identity expansion: include all profiles for every email we caught
+    // E. FINAL EXPANSION: Ensure all IDs for every caught email are included
     const allEmails = Array.from(processedEmails);
     const { data: finalProfiles } = await supabase
         .from('user_profiles')
