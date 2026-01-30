@@ -23,48 +23,55 @@ interface ManagerProfile {
 export async function getManagerDownline(userId: string): Promise<string[]> {
     const supabase = await createClient();
 
-    // 1. Standard approach: Use the recursive RPC function (ID-based)
-    const { data, error } = await supabase.rpc('get_all_reports', {
-        manager_user_id: userId
-    });
+    // 1. Get the current user's details to find all "identities" (Live Auth vs Seeded)
+    const { data: profile } = await supabase
+        .from('user_profiles')
+        .select('email, name')
+        .eq('id', userId)
+        .single();
 
-    let userIds: string[] = [];
-    if (!error && data) {
-        userIds = (data as ReportRow[]).map(row => row.user_id);
+    if (!profile) return [userId];
+
+    // 2. Identify all possible IDs for this manager (handles Seed vs Auth mismatch)
+    const { data: allIdentities } = await supabase
+        .from('user_profiles')
+        .select('id')
+        .eq('email', profile.email);
+
+    const managerIds = allIdentities?.map(i => i.id) || [userId];
+    const results = new Set<string>([userId]);
+
+    // 3. For each identity, fetch the recursive downline from the DB
+    for (const mId of managerIds) {
+        const { data, error } = await supabase.rpc('get_all_reports', {
+            manager_user_id: mId
+        });
+
+        if (!error && data) {
+            (data as ReportRow[]).forEach(row => results.add(row.user_id));
+        }
     }
 
-    // 2. Fallback: If no reports were found via ID (count <= 0), 
-    // try to find reports by matching the manager's Name.
-    // This is a persistent fix for the "Seed ID vs Auth ID" mismatch.
-    if (userIds.length === 0) {
-        // First get this manager's name
-        const { data: profile } = await supabase
-            .from('user_profiles')
-            .select('name')
-            .eq('id', userId)
-            .single();
+    // 4. Fallback: Bridge the gap via Manager Name if the tree is still fractured
+    // Search for direct reports using the manager's Name
+    const { data: nameReports } = await supabase
+        .from('user_profiles')
+        .select('id')
+        .eq('manager_name', profile.name);
 
-        if (profile?.name) {
-            // Find anyone whose manager_name matches
-            const { data: nameReports } = await supabase
-                .from('user_profiles')
-                .select('id')
-                .eq('manager_name', profile.name);
-
-            if (nameReports && nameReports.length > 0) {
-                userIds = nameReports.map(r => r.id);
-                console.log(`[Hierarchy Fallback] Found ${userIds.length} reports for ${profile.name} via name-match.`);
+    if (nameReports) {
+        for (const report of nameReports) {
+            if (!results.has(report.id)) {
+                results.add(report.id);
+                // Deep Crawl: Recursively get reports for this person too
+                // This ensures we see Matt AND Prats
+                const downline = await getManagerDownline(report.id);
+                downline.forEach(id => results.add(id));
             }
         }
     }
 
-    if (error && userIds.length === 0) {
-        console.error(`Error in get_all_reports for ${userId}:`, error);
-        return [userId];
-    }
-
-    // Include the manager themselves and ensure uniqueness
-    return Array.from(new Set([userId, ...userIds]));
+    return Array.from(results);
 }
 
 /**
