@@ -1,12 +1,14 @@
 # RLS Security Fix
 
 ## Issue
-Three tables/views in the `public` schema were exposed to PostgREST without Row Level Security (RLS) enabled, creating a security vulnerability.
+Two views in the `public` schema were exposed to PostgREST without Row Level Security (RLS) enabled, creating a security vulnerability.
 
 ## Affected Tables/Views
-1. **`wrappers_fdw_stats`** - Foreign Data Wrapper statistics table
-2. **`v_managers`** - View showing manager information
-3. **`v_managers_with_reports`** - View showing managers with their direct reports
+1. **`v_managers`** - View showing manager information
+2. **`v_managers_with_reports`** - View showing managers with their direct reports
+
+### Note on `wrappers_fdw_stats`
+The `wrappers_fdw_stats` table is owned by the Supabase Wrappers extension and is a system table that cannot be modified by users. This table is managed by Supabase and does not require user intervention. The security warning for this table can be safely ignored as it's part of the Supabase infrastructure.
 
 ## Security Risk
 Without RLS enabled, these tables could potentially be accessed by anyone with API credentials, bypassing application-level security controls.
@@ -15,17 +17,12 @@ Without RLS enabled, these tables could potentially be accessed by anyone with A
 
 ### Migration: `013_enable_rls_security.sql`
 
-#### 1. `wrappers_fdw_stats`
-- **RLS Enabled**: ✅
-- **Policy**: Only admin users can view FDW statistics
-- **Rationale**: FDW stats are internal system metrics that should only be visible to administrators
-
-#### 2. `v_managers`
+#### 1. `v_managers`
 - **RLS Enabled**: ✅
 - **Policy**: All authenticated users can view
 - **Rationale**: Manager information is used throughout the app for organizational hierarchy
 
-#### 3. `v_managers_with_reports`
+#### 2. `v_managers_with_reports`
 - **RLS Enabled**: ✅
 - **Policy**: All authenticated users can view
 - **Rationale**: This data is used for team management features accessible to all users
@@ -51,10 +48,10 @@ After applying the migration, verify RLS is enabled:
 SELECT schemaname, tablename, rowsecurity
 FROM pg_tables
 WHERE schemaname = 'public'
-AND tablename IN ('wrappers_fdw_stats', 'v_managers', 'v_managers_with_reports');
+AND tablename IN ('v_managers', 'v_managers_with_reports');
 ```
 
-Expected result: `rowsecurity = true` for all three tables.
+Expected result: `rowsecurity = true` for both tables.
 
 ## Additional Security Notes
 

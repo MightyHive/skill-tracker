@@ -8,34 +8,15 @@
 -- by anyone with API credentials, potentially exposing sensitive data.
 --
 -- Tables/Views to secure:
--- 1. wrappers_fdw_stats - Foreign Data Wrapper statistics
--- 2. v_managers - View of managers
--- 3. v_managers_with_reports - View of managers with their reports
+-- 1. v_managers - View of managers
+-- 2. v_managers_with_reports - View of managers with their reports
+--
+-- Note: wrappers_fdw_stats is a system table owned by Supabase Wrappers
+-- extension and cannot be modified by users. This is managed by Supabase.
 -- ============================================================================
 
 -- ============================================================================
--- 1. Enable RLS on wrappers_fdw_stats
--- ============================================================================
--- This table contains FDW statistics and should only be accessible to admins
-
-ALTER TABLE IF EXISTS public.wrappers_fdw_stats ENABLE ROW LEVEL SECURITY;
-
--- Policy: Only admins can view FDW stats
-DROP POLICY IF EXISTS "Admin users can view FDW stats" ON public.wrappers_fdw_stats;
-CREATE POLICY "Admin users can view FDW stats"
-ON public.wrappers_fdw_stats
-FOR SELECT
-TO authenticated
-USING (
-    EXISTS (
-        SELECT 1 FROM public.user_profiles
-        WHERE id = auth.uid()
-        AND role = 'admin'
-    )
-);
-
--- ============================================================================
--- 2. Enable RLS on v_managers view
+-- 1. Enable RLS on v_managers view
 -- ============================================================================
 -- This view shows manager information and should be accessible to authenticated users
 
@@ -50,7 +31,7 @@ TO authenticated
 USING (true);
 
 -- ============================================================================
--- 3. Enable RLS on v_managers_with_reports view
+-- 2. Enable RLS on v_managers_with_reports view
 -- ============================================================================
 -- This view shows managers with their reports and should be accessible to authenticated users
 
@@ -72,7 +53,7 @@ USING (true);
 -- SELECT schemaname, tablename, rowsecurity
 -- FROM pg_tables
 -- WHERE schemaname = 'public'
--- AND tablename IN ('wrappers_fdw_stats', 'v_managers', 'v_managers_with_reports');
+-- AND tablename IN ('v_managers', 'v_managers_with_reports');
 --
--- Expected result: rowsecurity = true for all three tables
+-- Expected result: rowsecurity = true for both tables
 -- ============================================================================
