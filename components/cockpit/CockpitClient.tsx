@@ -10,7 +10,6 @@ import {
 } from "@/components/ui/accordion";
 import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
 import { apiCall } from "@/lib/supabase";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -29,7 +28,7 @@ interface CockpitClientProps {
 export function CockpitClient({ user }: CockpitClientProps) {
     const [loading, setLoading] = useState(true);
     const [cockpitData, setCockpitData] = useState<any[]>([]);
-    const { viewMode, setViewMode } = useViewMode();
+    const { viewMode } = useViewMode();
 
     // Dialog state
     const [dialogOpen, setDialogOpen] = useState(false);
@@ -123,33 +122,24 @@ export function CockpitClient({ user }: CockpitClientProps) {
                 <div className="space-y-2">
                     <h1 className="text-4xl font-black text-[#0F172A] tracking-tight">Team Compliance</h1>
                     <div className="flex items-center gap-2 text-lg text-[#64748B] font-medium leading-relaxed">
+                        {user.role === 'admin' && viewMode === 'admin' ? (
+                            <span className="flex items-center gap-2 bg-blue-50 text-blue-700 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider">
+                                <Users className="w-3 h-3" />
+                                All Employees
+                            </span>
+                        ) : (
+                            <span className="flex items-center gap-2 bg-green-50 text-green-700 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider">
+                                <Users className="w-3 h-3" />
+                                My Team
+                            </span>
+                        )}
                         {cockpitData.length > 0 && cockpitData[0].people && (
                             <span className="text-sm">
-                                {cockpitData[0].people.length} people found
+                                • {cockpitData[0].people.length} people found
                             </span>
                         )}
                     </div>
                 </div>
-
-                {/* View Mode Toggle - Only show for admins */}
-                {user.role === 'admin' && (
-                    <div className="flex items-center gap-3 bg-white px-4 py-3 rounded-xl border border-gray-200 shadow-sm">
-                        <span className={`text-sm font-bold transition-colors ${viewMode === 'manager' ? 'text-green-700' : 'text-gray-400'}`}>
-                            My Team
-                        </span>
-                        <Switch
-                            checked={viewMode === 'admin'}
-                            onCheckedChange={(checked) => {
-                                const newMode = checked ? 'admin' : 'manager';
-                                setViewMode(newMode);
-                            }}
-                            className="data-[state=checked]:bg-blue-600 data-[state=unchecked]:bg-green-600"
-                        />
-                        <span className={`text-sm font-bold transition-colors ${viewMode === 'admin' ? 'text-blue-700' : 'text-gray-400'}`}>
-                            All People
-                        </span>
-                    </div>
-                )}
 
                 {/* Completion Percentage Scorecard */}
                 <div className="flex items-center gap-4 bg-gradient-to-br from-blue-500 to-blue-600 p-6 rounded-2xl shadow-lg min-w-[240px]">

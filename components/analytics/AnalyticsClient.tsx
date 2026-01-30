@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { apiCall } from "@/lib/supabase";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import { useViewMode } from "@/contexts/ViewModeContext";
 import { SlackButton } from "@/components/ui/SlackButton";
@@ -122,21 +123,23 @@ export function AnalyticsClient({ user }: AnalyticsClientProps) {
                 {/* Header Section */}
                 <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
                     <div className="space-y-2">
-                        <div className="flex items-center gap-4">
-                            <h1 className="text-4xl font-black text-[#0F172A] tracking-tight">Team Stats</h1>
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => setAllPeople(!allPeople)}
-                                className={cn(
-                                    "rounded-xl border-gray-200 text-xs font-black uppercase tracking-widest transition-all",
-                                    allPeople ? "bg-blue-600 text-white border-blue-600 hover:bg-blue-700" : "bg-white text-[#64748B] hover:bg-gray-50"
-                                )}
-                            >
-                                {allPeople ? "Showing: All People" : "Showing: My Team"}
-                            </Button>
-                        </div>
+                        <h1 className="text-4xl font-black text-[#0F172A] tracking-tight">Team Stats</h1>
                         <p className="text-lg text-[#64748B] font-medium leading-relaxed">Manager insights into team skills and proficiency</p>
+                    </div>
+
+                    {/* View Mode Toggle */}
+                    <div className="flex items-center gap-3 bg-white px-4 py-3 rounded-xl border border-gray-200 shadow-sm">
+                        <span className={`text-sm font-bold transition-colors ${!allPeople ? 'text-green-700' : 'text-gray-400'}`}>
+                            My Team
+                        </span>
+                        <Switch
+                            checked={allPeople}
+                            onCheckedChange={setAllPeople}
+                            className="data-[state=checked]:bg-blue-600 data-[state=unchecked]:bg-green-600"
+                        />
+                        <span className={`text-sm font-bold transition-colors ${allPeople ? 'text-blue-700' : 'text-gray-400'}`}>
+                            All People
+                        </span>
                     </div>
 
                     {/* Team Members Scorecard */}
