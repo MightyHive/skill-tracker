@@ -111,7 +111,8 @@ $$;
 -- ============================================================================
 -- 7. name_from_email
 -- ============================================================================
-CREATE OR REPLACE FUNCTION public.name_from_email(email_input TEXT)
+DROP FUNCTION IF EXISTS public.name_from_email(TEXT);
+CREATE FUNCTION public.name_from_email(email TEXT)
 RETURNS TEXT
 LANGUAGE plpgsql
 SET search_path = public, pg_temp
@@ -121,7 +122,7 @@ DECLARE
     name_parts TEXT[];
     formatted_name TEXT;
 BEGIN
-    local_part := SPLIT_PART(email_input, '@', 1);
+    local_part := SPLIT_PART(email, '@', 1);
     name_parts := STRING_TO_ARRAY(local_part, '.');
     
     formatted_name := ARRAY_TO_STRING(
@@ -224,7 +225,8 @@ $$;
 -- ============================================================================
 -- 14. get_all_reports
 -- ============================================================================
-CREATE OR REPLACE FUNCTION public.get_all_reports(manager_user_id UUID)
+DROP FUNCTION IF EXISTS public.get_all_reports(UUID);
+CREATE FUNCTION public.get_all_reports(manager_user_id UUID)
 RETURNS TABLE(user_id UUID)
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -245,7 +247,11 @@ $$;
 -- ============================================================================
 -- 15. get_user_role
 -- ============================================================================
-CREATE OR REPLACE FUNCTION public.get_user_role(user_id UUID)
+-- We use TEXT for user_id to maintain compatibility with existing RLS policies
+-- that cast auth.uid() to TEXT.
+DROP FUNCTION IF EXISTS public.get_user_role(TEXT);
+DROP FUNCTION IF EXISTS public.get_user_role(UUID);
+CREATE FUNCTION public.get_user_role(user_id TEXT)
 RETURNS TEXT
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -256,11 +262,22 @@ DECLARE
 BEGIN
     SELECT role INTO user_role
     FROM public.user_profiles
-    WHERE id = user_id;
+    WHERE id::TEXT = user_id;
     
     RETURN COALESCE(user_role, 'team_member');
 END;
 $$;
+
+-- ============================================================================
+-- 16. Grant Permissions
+-- ============================================================================
+-- Ensure appropriate roles can execute these functions
+GRANT EXECUTE ON FUNCTION public.email_to_uuid(TEXT) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.name_from_email(TEXT) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.is_admin() TO authenticated;
+GRANT EXECUTE ON FUNCTION public.is_manager() TO authenticated;
+GRANT EXECUTE ON FUNCTION public.get_all_reports(UUID) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.get_user_role(TEXT) TO authenticated;
 
 -- ============================================================================
 -- VERIFICATION
