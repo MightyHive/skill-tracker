@@ -96,7 +96,7 @@ $$;
 -- 6. email_to_uuid
 -- ============================================================================
 DROP FUNCTION IF EXISTS public.email_to_uuid(TEXT);
-CREATE FUNCTION public.email_to_uuid(email_input TEXT)
+CREATE FUNCTION public.email_to_uuid(email TEXT)
 RETURNS UUID
 LANGUAGE plpgsql
 SET search_path = public, pg_temp
@@ -104,7 +104,7 @@ AS $$
 DECLARE
     namespace UUID := '6ba7b810-9dad-11d1-80b4-00c04fd430c8'; -- DNS namespace UUID
 BEGIN
-    RETURN uuid_generate_v5(namespace, LOWER(email_input));
+    RETURN uuid_generate_v5(namespace, LOWER(email));
 END;
 $$;
 
