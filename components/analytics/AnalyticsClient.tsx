@@ -142,13 +142,15 @@ export function AnalyticsClient({ user }: AnalyticsClientProps) {
                         </span>
                     </div>
 
-                    {/* Team Members Scorecard */}
+                    {/* Team Members / Total People Scorecard */}
                     <div className="flex items-center gap-4 bg-gradient-to-br from-blue-500 to-blue-600 p-6 rounded-2xl shadow-lg min-w-[240px]">
                         <div className="w-14 h-14 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur-sm">
                             <Users className="w-7 h-7 text-white" />
                         </div>
                         <div>
-                            <p className="text-white/80 text-xs font-bold uppercase tracking-wider">Team Members</p>
+                            <p className="text-white/80 text-xs font-bold uppercase tracking-wider">
+                                {allPeople ? 'Total People' : 'Team Members'}
+                            </p>
                             <p className="text-4xl font-black text-white leading-none mt-1">{totalPeople}</p>
                         </div>
                     </div>
