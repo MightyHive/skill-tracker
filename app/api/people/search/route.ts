@@ -27,6 +27,7 @@ export async function GET(request: Request) {
         team,
         department,
         region,
+        slack_id,
         user_skills${skillId ? '!inner' : ''} (
           proficiency,
           skill_id,

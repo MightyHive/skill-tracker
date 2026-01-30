@@ -295,7 +295,7 @@ export function FindPeopleClient({ user }: FindPeopleClientProps) {
                     params.append("proficiency", minProf.toString());
                 }
             }
-
+            // Always fetch - if no skill is selected, API will return all users
             const data = await apiCall(`/api/people/search?${params.toString()}`);
             setPeople(data || []);
         } catch (error) {
